@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "给画风方向",
+    "en": "Propose Looks"
+  },
+  "description": {
+    "zh": "看完文案给 2–3 个画风方向，每个带配色和完整提示词，用户点哪个用哪个。",
+    "en": "Reads the copy and proposes two or three looks, each with a palette and a full prompt; the user picks one."
+  },
+  "output": [
+    "text"
+  ]
+}

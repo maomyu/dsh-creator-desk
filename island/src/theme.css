@@ -1,0 +1,210 @@
+/*
+ * 自媒体工作台 · HeroUI 隔离岛的样式。
+ * Tailwind v4 + HeroUI v3，整份放进 Shadow DOM，不碰 DSH 宿主的样式。
+ * 编辑部令牌（插件规划/对话驱动重构/界面基线）映射到 HeroUI 的语义变量；
+ * 令牌写在 :host 上、不分层，盖过 HeroUI 放在 theme 层里的默认值。
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss";
+/* HeroUI：只引用到的组件（顺序照 @heroui/styles 的 components/index.css，共享的在前）。
+   全量引入样式有 460KB；用到新组件时在这里补一行。 */
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/base/scrollbar.css" layer(base);
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/description.css" layer(components);
+@import "@heroui/styles/components/error-message.css" layer(components);
+@import "@heroui/styles/components/field-error.css" layer(components);
+@import "@heroui/styles/components/label.css" layer(components);
+@import "@heroui/styles/components/tabs.css" layer(components);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/toggle-button.css" layer(components);
+@import "@heroui/styles/components/toggle-button-group.css" layer(components);
+@import "@heroui/styles/components/list-box-item.css" layer(components);
+@import "@heroui/styles/components/list-box-section.css" layer(components);
+@import "@heroui/styles/components/list-box.css" layer(components);
+@import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/table.css" layer(components);
+@import "@heroui/styles/components/meter.css" layer(components);
+@import "@heroui/styles/components/checkbox.css" layer(components);
+@import "@heroui/styles/components/input.css" layer(components);
+@import "@heroui/styles/components/textfield.css" layer(components);
+@import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/header.css" layer(components);
+@import "@heroui/styles/components/separator.css" layer(components);
+@import "@heroui/styles/components/surface.css" layer(components);
+@import "@heroui/styles/components/avatar.css" layer(components);
+@import "@heroui/styles/components/popover.css" layer(components);
+@import "@heroui/styles/components/tooltip.css" layer(components);
+@import "@heroui/styles/components/select.css" layer(components);
+@import "@heroui/styles/themes/default";
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+
+@source "./";
+
+@theme {
+  --font-serif: "Fraunces", "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* HeroUI 只在 :root 上写的几个，在岛里补到 :host。 */
+:host {
+  --z-index-overlay: 100000;
+  --z-index-toast: calc(var(--z-index-overlay) + 1);
+}
+
+/* 与工作台共享表面和交互色，供独立挂载的面板回退。 */
+:host,
+:host([data-theme="light"]) {
+  color-scheme: light;
+  --paper: var(--desk-board, #f3f1ee);
+  --paper-soft: var(--desk-board-rail, #faf9f7);
+  --ink: #231f1c;
+  --ink-2: var(--desk-board-muted, #625c56);
+  --ink-3: var(--ink-2);
+  --hairline: var(--desk-board-rule, #e5e0da);
+  --brand: var(--desk-board-accent, #a0472c);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --surface: #ffffff;
+  --surface-foreground: var(--ink);
+  --surface-secondary: var(--paper-soft);
+  --surface-tertiary: var(--desk-board-accent-soft, #f7eae3);
+  --overlay: #ffffff;
+  --overlay-foreground: var(--ink);
+  --muted: var(--ink-3);
+  --default: var(--paper-soft);
+  --default-foreground: var(--ink);
+  --accent: var(--brand);
+  --accent-foreground: #ffffff;
+  --success: #3f7d4e;
+  --success-foreground: #ffffff;
+  --warning: #a8742a;
+  --warning-foreground: #ffffff;
+  --danger: #b3261e;
+  --danger-foreground: #ffffff;
+  --field-background: #ffffff;
+  --field-foreground: var(--ink);
+  --field-placeholder: var(--ink-3);
+  --field-border: var(--hairline);
+  --field-border-width: 1px;
+  --border: var(--hairline);
+  --separator: var(--hairline);
+  --focus: var(--brand);
+  --link: var(--brand);
+  --segment: #ffffff;
+  --segment-foreground: var(--ink);
+  --radius: 0.5rem;
+  --field-radius: 0.5rem;
+  --surface-shadow: 0 0 0 1px var(--hairline);
+  --overlay-shadow: 0 8px 28px rgb(28 25 23 / 0.1), 0 0 0 1px var(--hairline);
+  --field-shadow: none;
+}
+
+:host([data-theme="dark"]) {
+  color-scheme: dark;
+  --paper: var(--desk-board, #191919);
+  --paper-soft: var(--desk-board-rail, #1e1e1e);
+  --ink: #efeae3;
+  --ink-2: var(--desk-board-muted, #bdb6ad);
+  --ink-3: var(--ink-2);
+  --hairline: var(--desk-board-rule, #383633);
+  --brand: var(--desk-board-accent, #f1a081);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --surface: var(--desk-board-surface, #242424);
+  --surface-foreground: var(--ink);
+  --surface-secondary: var(--paper-soft);
+  --surface-tertiary: var(--desk-board-accent-soft, #3c2b24);
+  --overlay: var(--surface);
+  --overlay-foreground: var(--ink);
+  --muted: var(--ink-3);
+  --default: var(--paper-soft);
+  --default-foreground: var(--ink);
+  --accent: var(--brand);
+  --accent-foreground: var(--paper);
+  --success: #6fae7e;
+  --success-foreground: #16120e;
+  --warning: #d4a04f;
+  --warning-foreground: #16120e;
+  --danger: #e2675e;
+  --danger-foreground: #16120e;
+  --field-background: var(--surface);
+  --field-foreground: var(--ink);
+  --field-placeholder: var(--ink-3);
+  --field-border: var(--hairline);
+  --border: var(--hairline);
+  --separator: var(--hairline);
+  --focus: var(--brand);
+  --link: var(--brand);
+  --segment: var(--surface-tertiary);
+  --segment-foreground: var(--ink);
+  --surface-shadow: 0 0 0 1px var(--hairline);
+  --overlay-shadow: 0 10px 32px rgb(0 0 0 / 0.45), 0 0 0 1px var(--hairline);
+}
+
+@layer base {
+  .island-root {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer components {
+  /* 等宽小标签：页眉、元信息、编号 */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .serif {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .hairline {
+    border-color: var(--border);
+  }
+}
+
+.island-root :is(button, input, [role="tab"], [role="option"]) {
+  transition: none;
+}
+.island-root :is([data-entering], [data-exiting]) {
+  animation: none;
+}
+
+.folio-inbox {max-width:1350px;margin:0 auto;padding:clamp(16px,2vw,30px) clamp(12px,3vw,46px) 32px}
+.folio-inbox>header {margin:0 0 16px}
+.folio-inbox>header h1 {font:800 clamp(25px,2.8vw,39px)/1.15 var(--font-sans);letter-spacing:-.045em}
+.folio-inbox>header p {font-size:12px;color:var(--muted)}
+.folio-topic-tools,.folio-idea-list,.folio-account-list {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.folio-topic-tools>button {margin-inline-end:auto}
+.folio-idea-list {display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.folio-account-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));align-items:stretch}
+.folio-idea {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;align-items:center;padding:12px 16px;border:1px solid var(--hairline);border-radius:8px;box-shadow:none}
+.folio-idea>header,.folio-idea>[data-slot=card-header],.folio-idea>.card__header {grid-column:1}
+.folio-idea>footer,.folio-idea>[data-slot=card-footer],.folio-idea>.card__footer {grid-row:1/3;grid-column:2;margin:0;align-self:center}
+.folio-idea .serif,.folio-account-list .serif {font-family:var(--font-sans);font-weight:700}
+.folio-samples tbody tr {background:color-mix(in srgb,var(--surface) 94%,#91b47c)}
+.folio-samples tbody tr:nth-child(even) {background:color-mix(in srgb,var(--surface) 81%,#8cae70)}
+.folio-samples tbody tr[data-selected] {background:color-mix(in srgb,var(--surface) 60%,#eab442)}
+.folio-selection {border-radius:6px}
+@media(max-width:600px) {
+  .folio-idea {display:flex;align-items:stretch}
+  .folio-idea>footer,.folio-idea>[data-slot=card-footer],.folio-idea>.card__footer {align-self:flex-end}
+}

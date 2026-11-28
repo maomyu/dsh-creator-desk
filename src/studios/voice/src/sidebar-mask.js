@@ -1,0 +1,153 @@
+/**
+ * 始终在工作台（插件规划/39d）：a plugin's conversations are DSH sessions in a workspace folder of
+ * the plugin's own, but they must never read as "a project conversation". While one of them is in
+ * the main column:
+ *
+ *   - the plugin's entry in the left sidebar (自媒体工作台, 爆款雷达…) stays highlighted, the way it
+ *     is while its page is open;
+ *   - the plugin's workspace and its sessions are left out of 工作区 (a session of the user's own
+ *     that ended up in that folder stays listed, with the folder);
+ *   - DSH's 「新会话」 never starts a session in the plugin's folder: it goes to the user's most
+ *     recent project instead.
+ *
+ * Only DSH's public services are used (sessions, workspaces, layout, uiWorkspace); the sidebar is
+ * matched by its stable attributes (data-row-key, aria-label), not by class hashes.
+ *
+ * Shared between plugins: copy this file as is (dsh-creator-desk, dsh-viral-radar, …).
+ */
+
+const HIDDEN = (globalThis.__dshPluginWorkspaces ??= new Map()) // workspaceId → plugin name
+
+const quote = (s) => String(s).replace(/["\\]/g, '\\$&')
+
+function mainOf(snap) {
+  return Object.values(snap?.byId ?? {}).find((s) => (s?.retainedBy?.mainView ?? 0) > 0)?.id || ''
+}
+
+/** DSH's 「most recent folder」 rule (navigation.ts recentWorkspace), optionally skipping the plugins'. */
+function recentWorkspace(workspaces, sessions, skipPlugins) {
+  let best, bestAt = -Infinity
+  for (const w of workspaces?.items ?? []) {
+    if (skipPlugins && HIDDEN.has(w.workspaceId)) continue
+    let at = -Infinity
+    for (const id of w.sessionIds) at = Math.max(at, sessions?.byId?.[id]?.updatedAt ?? -Infinity)
+    if (at === -Infinity) at = Date.parse(w.createdAt) || 0
+    if (best === undefined || at > bestAt) { best = w.workspaceId; bestAt = at }
+  }
+  return best
+}
+
+/**
+ * 「新会话」 without a folder named goes where DSH would put it: the folder of the conversation on
+ * screen, else the latest folder. When that is a plugin's, it goes to the user's latest project.
+ * A folder the user picks explicitly is respected.
+ */
+function guardNewSession(ui, lists) {
+  if (!ui?.startSession || ui.startSession.__dshPluginGuard) return
+  const original = ui.startSession
+  const guarded = function (workspaceId, options) {
+    try {
+      if (workspaceId === undefined && HIDDEN.size) {
+        const ws = lists.workspaces()?.getSnapshot?.()
+        const ss = lists.sessions()?.getSnapshot?.()
+        const main = mainOf(ss)
+        const current = main ? ws?.items?.find((w) => w.sessionIds.includes(main))?.workspaceId : undefined
+        const target = current ?? (ws?.phase === 'ready' && ss?.phase === 'ready' ? recentWorkspace(ws, ss, false) : undefined)
+        if (target !== undefined && HIDDEN.has(target)) {
+          const other = recentWorkspace(ws, ss, true)
+          if (other) return original.call(this, other, options)
+        }
+      }
+    } catch {}
+    return original.call(this, workspaceId, options)
+  }
+  guarded.__dshPluginGuard = true
+  ui.startSession = guarded
+}
+
+/**
+ * @param ctx               the client context
+ * @param opts.name         the plugin (for the style element's id)
+ * @param opts.label        the plugin's entry in the sidebar (its aria-label)
+ * @param opts.workspaceId  () => the plugin's workspace id ('' while unknown)
+ * @param opts.isOwned      (sessionId) => whether the session is one of the plugin's
+ * @param opts.isLeftover   (summary) => a session in the plugin's folder that is the plugin's although
+ *                          no object points to it any more (an older build's); hidden with the folder
+ * @param opts.subscribe    (listener) => unsubscribe — when the plugin's sessions change
+ * @param opts.refresh      () => Promise — re-read the plugin's sessions
+ * @param opts.loaded       () => whether the plugin's sessions have been read at least once
+ * @returns dispose
+ */
+export function installSidebarMask(ctx, { name, label, workspaceId, isOwned, isLeftover = () => false, subscribe, refresh, loaded = () => true }) {
+  const get = (key) => ctx[key] ?? ctx.get?.(key)
+  const lists = { sessions: () => get('sessions')?.list, workspaces: () => get('workspaces')?.list }
+  const layout = get('layout')
+  const ui = get('uiWorkspace')
+  guardNewSession(ui, lists)
+
+  const style = document.createElement('style')
+  style.id = `${name}-sidebar`
+  document.head.append(style)
+  let text = ''
+  let registered = new Set()
+  const redirected = new Set()
+
+  const render = () => {
+    const value=workspaceId()
+    const ownedWorkspaces=new Set((Array.isArray(value)?value:[value]).filter(Boolean))
+    for(const id of registered)if(!ownedWorkspaces.has(id))HIDDEN.delete(id)
+    for(const id of ownedWorkspaces)HIDDEN.set(id,name)
+    registered=ownedWorkspaces
+    const ss = lists.sessions()?.getSnapshot?.()
+    const wl = lists.workspaces()?.getSnapshot?.()
+    const main = mainOf(ss)
+    const panel = layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null
+    const items=(wl?.items || []).filter(w=>ownedWorkspaces.has(w.workspaceId))
+    const archived = new Set(wl?.archivedSessionIds ?? [])
+    const ours = Object.keys(ss?.byId ?? {}).filter((id) => isOwned(id))
+    // Sessions of the user's own in our folder (DSH's tree lists a blank only while it is current).
+    // Until the plugin's sessions are known, every session in its folder counts as its own (no flash).
+    const hide = ours.map((id) => `[data-row-key="session:${quote(id)}"]`)
+    for(const item of items){
+      const strangers=loaded() && item.sessionIds.some(id=>!isOwned(id) && !archived.has(id) && ss?.byId?.[id] && (!ss.byId[id].blank || id===main) && !isLeftover(ss.byId[id]))
+      if(strangers)continue
+      const row = `[data-row-key="workspace:${quote(item.workspaceId)}"]`
+      hide.push(row, `[class*="groupSection"]:has(> ${row})`, `[class*="groupSection"]:has(> * > ${row})`)
+    }
+    const rules = []
+    if (hide.length) rules.push(`${hide.join(',\n')} { display: none !important; }`)
+    if (main && panel === null && isOwned(main)) {
+      const button = `button[aria-label="${quote(label)}"]:not([aria-haspopup])`
+      rules.push(`[class*="panelList"] > div:has(> ${button}), [class*="panelEntry"]:has(> ${button}) { background-color: var(--dsw-alias-interactive-bg-hover); }`)
+    }
+    const next = rules.join('\n')
+    if (next !== text) { text = next; style.textContent = next }
+
+    // A blank session of DSH's own that opened in our folder (DSH's startup picks its latest
+    // folder): move the user to a new conversation in their own project instead.
+    if (loaded() && main && items.some(item=>item.sessionIds.includes(main)) && ss.byId[main]?.blank && !isOwned(main) && !redirected.has(main)) {
+      redirected.add(main)
+      Promise.resolve(refresh?.()).then(() => {
+        const ss2 = lists.sessions()?.getSnapshot?.()
+        if (isOwned(main) || mainOf(ss2) !== main || !ss2?.byId?.[main]?.blank) return
+        const other = recentWorkspace(lists.workspaces()?.getSnapshot?.(), ss2, true)
+        if (other) ui?.startSession?.(other)
+      }).catch(() => {})
+    }
+  }
+
+  let queued = false
+  const schedule = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; try { render() } catch {} }) }
+  const offs = [
+    subscribe?.(schedule),
+    lists.sessions()?.subscribe?.(schedule),
+    lists.workspaces()?.subscribe?.(schedule),
+    layout?.panelInfo?.subscribe?.(schedule),
+  ].filter(Boolean)
+  schedule()
+  return () => {
+    for (const off of offs) { try { off() } catch {} }
+    for(const id of registered)HIDDEN.delete(id)
+    style.remove()
+  }
+}

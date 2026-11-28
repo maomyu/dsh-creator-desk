@@ -1,0 +1,26 @@
+{
+  "title": {
+    "zh": "复刻报价",
+    "en": "Quote a Remake"
+  },
+  "description": {
+    "zh": "查询当前复刻方案的实际价格、免费环节和用时。",
+    "en": "Check the current remake quote, free steps and estimated time."
+  },
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "output": [
+    "text"
+  ],
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "version": "0.1.1"
+}

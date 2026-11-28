@@ -1,0 +1,12 @@
+(version 1)
+(allow default)
+; System frameworks and executables retain the access DSH and dyld require.
+; All user homes, mounted user volumes and shared temporary storage are off limits.
+(deny file-read* file-write* (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders") (subpath "/private/var/root") (subpath "/Network"))
+(deny file-write* (subpath "/opt") (subpath "/Applications") (subpath "/Library") (subpath "/usr") (subpath "/System") (subpath "/private/etc"))
+; Deny other writable data areas and the system-wide Hypit package (including the CLI).
+(deny file-read* file-write* (subpath "/opt/homebrew/lib/node_modules") (subpath "/opt/homebrew/Cellar/hypit") (literal "/opt/homebrew/bin/hypit") (subpath "/opt/homebrew/var") (subpath "/opt/homebrew/etc") (subpath "/usr/local") (subpath "/Library/Application Support") (subpath "/Library/Preferences") (subpath "/private/var/log") (subpath "/private/var/spool"))
+(allow file-read-metadata (literal "/opt/homebrew/var") (literal "/opt/homebrew/lib/node_modules"))
+(allow file-read* (subpath "/opt/homebrew/lib/node_modules/npm"))
+(allow file-read* file-write* (subpath (param "BENCH")) (subpath (param "REPO")))
+(allow file-read-metadata (literal "/Users") (literal "/Users/maoyu") (literal "/private/tmp") (literal "/tmp"))

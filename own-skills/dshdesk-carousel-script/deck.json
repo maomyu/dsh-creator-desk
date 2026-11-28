@@ -1,0 +1,24 @@
+{
+  "version": "1.1.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "图文脚本",
+    "en": "Carousel Script"
+  },
+  "description": {
+    "zh": "把一个选题或一篇长文写成多页图文：封面、让人想划下去的第二页、每页一个点、清单页、行动页，附每页画面说明、配套正文和话题。",
+    "en": "Turns a topic or long article into a swipeable carousel: cover, a second page that earns the swipe, one point per page, a checklist page and a call to action, with art notes, caption and hashtags."
+  },
+  "output": [
+    "text"
+  ]
+}

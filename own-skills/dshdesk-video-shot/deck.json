@@ -1,0 +1,26 @@
+{
+  "version": "0.1.2",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "改一镜",
+    "en": "Change One Shot"
+  },
+  "description": {
+    "zh": "只改复刻方案里的一镜：画面从哪来、画面、台词或提示词，其余镜头不动。",
+    "en": "Changes one shot of a remake plan — source, picture, line or prompt — and leaves the rest alone."
+  },
+  "output": [
+    "text"
+  ]
+}

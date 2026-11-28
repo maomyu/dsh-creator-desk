@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "抖音发布包",
+    "en": "Douyin Post Pack"
+  },
+  "description": {
+    "zh": "为一条抖音视频备齐发布页要填的东西：三版标题和描述、话题、封面文案、置顶评论、发布时间建议。只准备内容，不代为发布。",
+    "en": "Prepares everything the Douyin posting page asks for: three title-and-caption versions, hashtags, cover line, a pinned comment and timing advice. Prepares content only; does not publish."
+  },
+  "output": [
+    "text"
+  ],
+  "verifiedAt": "2026-11-14"
+}

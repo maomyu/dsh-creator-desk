@@ -1,0 +1,26 @@
+{
+  "version": "0.2.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "爆款复刻",
+    "en": "Viral Rewrite"
+  },
+  "description": {
+    "zh": "参考一条爆款，把你自己的内容写成复刻、仿写或改写版本：只借结构、语气或观点，逐句对照不搬原文。",
+    "en": "Write your own version of a proven post — replicate its structure, imitate its voice, or adapt it to another platform — and check line by line that nothing is copied."
+  },
+  "output": [
+    "text"
+  ]
+}

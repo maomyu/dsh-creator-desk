@@ -1,0 +1,26 @@
+{
+  "version": "0.2.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "配旁白",
+    "en": "Narrate"
+  },
+  "description": {
+    "zh": "把台词或一段字配成一个音频文件；可用自己的声音；配好放回稿子。",
+    "en": "Voices a script or text into one audio file, optionally in your own voice, and puts it back on the draft."
+  },
+  "output": [
+    "text"
+  ]
+}

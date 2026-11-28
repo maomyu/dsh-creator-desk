@@ -1,0 +1,27 @@
+{
+  "version": "0.1.3",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-research"
+  ],
+  "requires": [
+    "dsh-creator-desk",
+    "dsh-media-providers"
+  ],
+  "title": {
+    "zh": "公众号选题雷达",
+    "en": "WeChat Topic Radar"
+  },
+  "description": {
+    "zh": "基于用户提供的公众号文章链接或有出处的文章文本，形成面向具体读者的公众号选题单。用于“公众号接下来写什么”“研究同类文章”“公众号选题雷达”。当前雷达不支持公众号关键词搜索，不虚构阅读量、在看或全网热度。",
+    "en": "WeChat Topic Radar using source-linked evidence and explicit uncertainty."
+  },
+  "output": [
+    "text"
+  ]
+}

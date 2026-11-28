@@ -1,0 +1,24 @@
+{
+  "version": "1.1.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "标题封面开头",
+    "en": "Title, Cover & Hook"
+  },
+  "description": {
+    "zh": "给一条内容写出四组标题、封面文案和开头，每组走不同的角度，并说明它赌的是读者的哪种心理。",
+    "en": "Writes four sets of title, cover line and opening hook for one piece of content, each from a different angle, and says what each set is betting on."
+  },
+  "output": [
+    "text"
+  ]
+}

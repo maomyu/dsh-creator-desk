@@ -1,0 +1,24 @@
+{
+  "version": "1.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "口播脚本",
+    "en": "Talking-Head Script"
+  },
+  "description": {
+    "zh": "把一个选题写成能直接念的口播稿：开头、三个点、结尾，按语速标出时长，并列出需要你核实的事实。",
+    "en": "Turns a topic into a script you can read aloud: hook, credibility, three points, close. Timed to speaking pace, with a list of facts for you to verify."
+  },
+  "output": [
+    "text"
+  ]
+}

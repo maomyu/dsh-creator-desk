@@ -1,0 +1,73 @@
+.vw-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.vw-heading h2{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;outline:none;border-radius:6px;padding:0;margin:0}
+.vw-heading h2:hover{background:var(--soft)}
+.vw-heading p{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.vw-section>h3{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.02em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.vw-section>h3 em{font-style:normal;font-weight:400}
+.vw-grid{display:grid;grid-template-columns:196px 1fr;gap:20px;align-items:start}
+.vw-lines{display:grid;gap:2px}
+.vw-lines li{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:14px;line-height:1.7;padding:3px 0}
+.vw-lines li time{font-family:var(--mono);font-size:11px;color:var(--ink3);padding-top:4px}
+.vw-fold{font-size:12.5px;color:var(--ink3)}
+.vw-fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+.vw-fold summary::-webkit-details-marker{display:none}
+.vw-fold[open] summary svg{transform:rotate(90deg)}
+.vw-fold dl{display:grid;grid-template-columns:72px 1fr;gap:4px 10px;margin-top:8px;font-size:12.5px;color:var(--ink2)}
+.vw-lines li{cursor:pointer;border-radius:6px;padding:3px 6px;margin:0 -6px}
+.vw-lines li:hover{background:var(--soft)}
+.vw-lines li.del span:last-child{text-decoration:line-through;color:var(--ink3)}
+.vw-versions{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.vw-versions button{font-size:12.5px;padding:5px 11px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);display:flex;align-items:center;gap:6px}
+.vw-versions button[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink);font-weight:600}
+.vw-versions small{font-size:10.5px;color:var(--ok);font-weight:600}
+.vw-frame[data-wb-shell] > .vw-chat {flex:0 0 clamp(320px,var(--md-chat-width,44%),calc(100% - 320px - var(--md-pane-gap,5px)));--dsh-chat-content-width:min(100% - 26px,820px);--dsh-composer-card-max-width:min(100% - 16px,852px)}
+.vw-result-pane {flex:1;min-width:0}
+.vw-sheet {padding:20px 24px 28px;border:0;min-height:0}
+.vw-sheet h2 {margin:0}
+.vw-sheet h3 {color:var(--ink3)}
+.vw-sheet .vw-heading p {margin:2px 0 0;font-size:12.5px;color:var(--ink3)}
+.vw-sheet nav.vw-versions {margin:0 0 16px;gap:6px}
+.vw-sheet .vw-versions button {border:0;background:none}
+.vw-sheet .vw-versions button[aria-pressed=true] {background:none;color:var(--ink)}
+/* 声音工作台也有 .vw-player（带内边距），两台同装时不能互相影响。 */
+.vw-sheet .vw-player {display:block;aspect-ratio:auto;border-radius:0;background:none;color:var(--ink);overflow:visible;padding:0;margin:0;place-items:normal}
+.vw-sheet .vw-player > .wb-chapters {width:100%}
+.vw-sheet .vw-player video {object-fit:contain}
+.vw-grid {grid-template-columns:196px minmax(0,1fr)}
+.vw-lines {margin:0;padding:0;list-style:none}
+.vw-lines li {display:block;padding:0}
+.vw-lines .vw-sentence {display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;width:100%;border:0;padding:3px 6px;border-radius:6px;color:var(--ink);line-height:1.7;font-size:14px!important;overflow-wrap:anywhere}
+.vw-lines .vw-sentence:hover {background:var(--soft)}
+.vw-lines .vw-sentence[aria-pressed=true] span {opacity:1;color:var(--ink3)}
+.vw-sheet .vw-fold {border:0;margin-top:20px;padding:0;color:var(--ink3)}
+.vw-fold dd {margin:0}
+.vw-sheet .vw-warning {margin:0 0 14px;border:0;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.vw-welcome {max-width:none}
+.vw-frame[data-vw-hero] .vw-welcome {padding:0 6px;margin:auto 0}
+.vw-welcome .wb-ideas button {margin:0;border:0}
+@media(max-width:900px){.vw-grid{grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:12px}}
+
+.vw-heading > div {flex:1;min-width:0}
+.vw-sheet nav.vw-versions button {font-size:12.5px;line-height:20px;padding:5px 11px;border-radius:9px}
+.vw-sheet .vw-fold {font-size:12.5px;line-height:20px}
+.vw-lines li[data-selected] .vw-sentence {box-shadow:inset 0 0 0 1px var(--ac-line);background:var(--ac-soft)}
+.vw-assets {margin-top:20px}
+.vw-assets ul {list-style:none;margin:0;padding:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.vw-assets li {padding:9px 12px;font-size:13px}
+.vw-assets li + li {border-top:1px solid var(--line)}
+.vw-assets small {display:block;color:var(--ink3);font-size:11.5px}
+
+/* 5a 第 7 项：全部视频 · 画风库 · 素材；打开一条视频时素材可播放。 */
+.vw-muted {color:var(--ink3);font-size:13px}
+.vw-assetwall {display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;overflow-y:auto;align-content:start}
+.vw-assetcard {margin:0;display:grid;gap:4px}
+.vw-assetcard :is(img,video) {width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--soft)}
+.vw-assetcard figcaption {display:grid;font-size:12px}
+.vw-assetcard small {color:var(--ink3)}
+.vw-assetlist {list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.vw-assetlist li {display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.vw-assetlist li small {color:var(--ink3)}
+.vw-assetlist :is(audio,video,img) {flex-basis:100%;width:100%;max-height:320px;border-radius:10px}
+.vw-asset-play {width:26px;height:26px;border:0;border-radius:50%;background:var(--ac-soft);color:var(--ac);cursor:pointer;font-size:11px}
+.vw-asset-play[aria-pressed=true] {background:var(--ac);color:var(--bg)}
+.vw-asset-dot {width:26px;text-align:center;color:var(--ink3)}

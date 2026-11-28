@@ -1,0 +1,30 @@
+/* 多个插件共享，原样复制。 */
+.wb-project-layout:is([data-wb-accent="voice"], [data-wb-accent="video"]) { container: wb-workbench / inline-size; }
+.wb-narrow-tabs { display: none; }
+
+@container wb-workbench (max-width: 720px) {
+  [data-wb-shell][data-wb-view] {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  [data-wb-view] > .wb-narrow-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 6px 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--wb-ink) 12%, transparent);
+  }
+  .wb-narrow-tabs button {
+    padding: 6px 11px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--wb-muted);
+    font: 13px/1.4 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .wb-narrow-tabs button[aria-pressed="true"] { background: var(--wb-soft); color: var(--wb-ac); }
+  .wb-narrow-tabs button:focus-visible { outline: 2px solid var(--wb-ac); }
+  [data-wb-shell][data-wb-view] > .md-pane-divider,
+  [data-wb-shell][data-wb-view="chat"] > .wb-result-pane,
+  [data-wb-shell][data-wb-view="results"] > :is(.vo-chat, .vw-chat) { display: none; }
+}

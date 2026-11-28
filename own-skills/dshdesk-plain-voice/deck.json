@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "改得像人写的",
+    "en": "Plain Voice"
+  },
+  "description": {
+    "zh": "把读起来像机器写的文字改回人话：删掉空话，把概括换成具体。不改事实，不添加原文没有的内容，并列出改了什么。",
+    "en": "Rewrites machine-sounding text into plain human language: cuts filler, replaces generalities with specifics, fixes rhythm. Changes no facts, adds nothing that was not there, and lists what changed."
+  },
+  "output": [
+    "text"
+  ],
+  "verifiedAt": "2026-11-14"
+}

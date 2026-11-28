@@ -1,0 +1,135 @@
+/* Canvas pages use the same paper, ink, and rule as the conversation rail. */
+.rope-table[data-rope-active=desk] .stage-scope {
+  --folio-pad:clamp(12px,3cqi,46px);
+  padding:0;
+}
+.rope-table[data-rope-active=desk] :is(.folio-week,.folio-review,[data-folio-calendar=schedule],.folio-study) {
+  box-sizing:border-box;width:100%;max-width:1350px;margin-inline:auto;
+  padding:clamp(16px,2.1cqi,30px) var(--folio-pad,clamp(12px,3vw,46px)) 32px;
+  color:var(--rt-ink);background:transparent;
+}
+.rope-table[data-rope-active=desk] .folio-page-head {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 16px;
+  padding:0;
+}
+.rope-table[data-rope-active=desk] .folio-page-head h1 {
+  margin:0;font:800 clamp(25px,2.8cqi,39px)/1.15 system-ui,sans-serif;letter-spacing:-.045em;color:var(--rt-ink);
+}
+.rope-table[data-rope-active=desk] .folio-page-head p {margin:5px 0 0;font-size:12px;color:var(--rt-muted)}
+.rope-table[data-rope-active=desk] :is(.folio-week,.folio-review)>section {margin:20px 0 0}
+.rope-table[data-rope-active=desk] :is(.folio-week,.folio-review)>section>h2 {font:750 17px/1.4 system-ui,sans-serif;margin:0 0 12px;color:var(--rt-ink)}
+.rope-table[data-rope-active=desk] .md-week-summary {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px;padding:9px 15px;border:solid #29230d;border-width:2px 0;
+  background:#ffda59;color:#30270b;font:700 clamp(13px,1.4cqi,18px)/1.45 system-ui,sans-serif;
+}
+.folio-tags,.folio-rules {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.folio-tag {position:relative;padding:18px 24px 13px 15px;background:var(--rt-kraft);color:var(--rt-ink);
+  border-radius:3px;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 12px)}
+.folio-tag::after {content:"";position:absolute;right:10px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--rt-paper)}
+.folio-tag p {margin:5px 0;font-size:12px}
+.folio-tag button,.folio-topic-slips button {font:inherit;border:0;cursor:pointer}
+.folio-tag button {margin-top:6px;color:var(--rt-paper);background:var(--rt-ink);border-radius:20px;padding:4px 12px;font-size:12px}
+.folio-topic-slips,.folio-page-actions {display:flex;flex-wrap:wrap;gap:8px}
+.folio-topic-slips button {border:1px solid var(--rt-rule);border-radius:3px;background:var(--rt-kraft);color:var(--rt-ink);padding:8px 12px}
+.folio-figures {display:flex;gap:clamp(22px,4vw,56px);flex-wrap:wrap;margin:16px 0 0}
+.folio-figures>div {display:flex;flex-direction:column-reverse}
+.folio-figures dt {color:var(--rt-muted);font-size:12px}.folio-figures dd {margin:0;font:700 27px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.folio-ledger {overflow:auto;border:1px solid var(--rt-rule);border-radius:7px}
+.folio-ledger table {width:100%;min-width:580px;border-collapse:collapse;text-align:start;font-size:12px;font-variant-numeric:tabular-nums}
+.folio-ledger th,.folio-ledger td {padding:9px 12px;text-align:start}
+.folio-ledger thead {color:var(--rt-muted);background:var(--rt-surface)}
+.folio-ledger tbody tr {background:color-mix(in srgb,var(--rt-surface) 94%,#91b47c)}
+.folio-ledger tbody tr:nth-child(even) {background:color-mix(in srgb,var(--rt-surface) 81%,#8cae70)}
+.folio-ledger tbody th {min-width:160px;font-weight:600}
+.folio-rules>article {padding:13px 15px;border:1px solid var(--rt-rule);border-radius:7px;background:var(--rt-surface)}
+.folio-rules p,.folio-empty,.folio-calendar-hint {color:var(--rt-muted);font-size:12px}
+.folio-rules p {border-top:1px dashed var(--rt-rule);padding:6px 0 0}
+.folio-rules button {margin-top:6px}.folio-empty {border-block:1px solid var(--rt-rule);padding:14px 0}
+.rope-table[data-rope-active=desk] [data-folio-calendar] {display:block;height:auto;min-height:0;background:transparent}
+.rope-table[data-rope-active=desk] [data-folio-calendar=schedule] {overflow-y:auto;overscroll-behavior:contain}
+.rope-table[data-rope-active=desk] .folio-calendar-hint {margin:0 0 14px}
+.rope-table[data-rope-active=desk] .schedule-week {display:block;padding:0;overflow:visible}
+.rope-table[data-rope-active=desk] .schedule-week-grid {grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.rope-table[data-rope-active=desk] [data-folio-day] {position:relative;min-height:136px;border:0;background:transparent}
+.rope-table[data-rope-active=desk] [data-folio-day]::before {content:"";position:absolute;inset:32px auto 0 50%;border-inline-start:2px dashed var(--rt-rule);pointer-events:none}
+.rope-table[data-rope-active=desk] [data-folio-day=over]::before {border-color:var(--rt-color)}
+.rope-table[data-rope-active=desk] [data-folio-day]>div {position:relative}
+.rope-table[data-rope-active=desk] [data-folio-slip] {position:relative;padding:9px;border:1px solid var(--rt-rule);border-radius:3px;background:var(--rt-surface);box-shadow:0 3px 5px #18203718}
+.rope-table[data-rope-active=desk] [data-folio-slip]::before {content:"";position:absolute;top:-4px;left:50%;width:6px;height:9px;border-radius:2px;background:linear-gradient(90deg,#94999c,#f0efe8 50%,#aaa)}
+.rope-table[data-rope-active=desk] [data-testid=schedule-backlog] {border:0;border-top:1px solid var(--rt-rule);border-radius:0;background:transparent;margin-top:16px;padding:14px 0}
+.rope-table[data-rope-active=desk] [data-folio-day=today]>div:first-child {color:var(--rt-color)}
+.rope-table[data-rope-active=desk] .stage-preview-doc {
+  max-width:1280px;padding:clamp(15px,2cqi,30px) var(--folio-pad) 34px;
+}
+.rope-table[data-rope-active=desk] .stage-preview-doc .folio-output,
+.rope-table[data-rope-active=desk] .folio-copy-and-sound {min-width:0}
+.rope-table[data-rope-active=desk] .folio-copy-and-sound {display:grid;align-content:start;gap:12px}
+.rope-table[data-rope-active=desk] .folio-output:only-child {max-width:760px;margin-inline:auto}
+.rope-table[data-rope-active=desk] .folio-output :is(.stage-preview-gallery,.stage-preview-article) {
+  border-radius:5px;background:var(--rt-surface);border:1px solid var(--rt-rule);box-shadow:4px 5px 0 var(--rt-rule);
+}
+.rope-table[data-rope-active=desk] .stage-preview-film {background:#11172b;border:4px solid #202945;border-radius:10px;box-sizing:border-box}
+.rope-table[data-rope-active=desk] .stage-preview-copy {border-radius:4px;border:1px solid var(--rt-rule);background:var(--rt-surface);line-height:1.85}
+.rope-table[data-rope-active=desk] .stage-preview-audio {order:-1;margin:0;border-radius:6px}
+.folio-collaboration details figure:has(>video) {margin-inline:0}
+.folio-collaboration details video:not(:fullscreen) {
+  display:block;width:100%;height:auto;max-height:min(50vh,360px);object-fit:contain;
+}
+.rope-table[data-rope-active=desk] .folio-study {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:20px;align-content:start}
+.rope-table[data-rope-active=desk] .folio-study :is(.md-sample,.md-four) {margin:0;min-width:0;background:var(--rt-surface);border:1px solid var(--rt-rule);border-radius:5px;padding:16px}
+.folio-source-mark {font-size:11px;font-weight:650;color:var(--rt-color)}
+@container stage (min-width:760px) {
+  .rope-table[data-rope-active=desk] .stage-preview-doc:has(.folio-output + .folio-copy-and-sound) {
+    display:grid;align-content:start;align-items:start;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:18px;
+  }
+  .stage-preview-doc>p[role=status] {grid-column:1/-1}
+  .stage-preview-doc>.folio-collaboration {
+    grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 12px;align-items:start;
+  }
+  .folio-collaboration>h3 {grid-column:1/-1;margin:0}
+  .stage-preview-doc>.folio-collaboration>section {min-width:0;margin:0;overflow-wrap:anywhere}
+  .folio-collaboration audio {max-width:100%}
+}
+@container (max-width:620px) {
+  .rope-table[data-rope-active=desk] .schedule-week-grid {grid-template-columns:minmax(0,1fr);gap:0}
+  .rope-table[data-rope-active=desk] [data-folio-day] {min-height:42px;display:grid;grid-template-columns:75px minmax(0,1fr);align-items:start;border-top:1px dashed var(--rt-rule);border-radius:0}
+  .rope-table[data-rope-active=desk] [data-folio-day]::before {display:none}
+  .rope-table[data-rope-active=desk] .folio-study {grid-template-columns:minmax(0,1fr)}
+}
+.rope-table[data-rope-active=desk] .folio-prints {display:flex;flex-wrap:wrap;gap:8px}
+.folio-prints button {box-sizing:border-box;display:grid;gap:4px;min-width:64px;max-width:96px;padding:4px 4px 6px;border:1px solid var(--rt-rule);border-radius:3px;background:var(--rt-surface);color:var(--rt-muted);font-size:10px;cursor:pointer}
+.folio-prints button[aria-current] {outline:2px solid var(--rt-color);outline-offset:-2px;color:var(--rt-ink)}
+.folio-prints img {width:100%;height:54px;object-fit:contain}
+.rope-table[data-rope-active=desk] .stage-preview-doc[data-folio-form=article]>.folio-output {max-width:1040px}
+.folio-reading {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:18px}
+.folio-reading .stage-preview-article {width:100%;margin-inline:auto}
+.folio-outline {border-top:2px solid var(--rt-ink);padding:10px 0}
+.folio-outline h3 {font-size:14px;margin:0 0 8px}
+.folio-outline button {display:block;width:100%;padding:5px 0;border:0;background:transparent;font-size:12px;color:var(--rt-muted);text-align:start;cursor:pointer}
+@container stage (min-width:760px) {
+  .folio-reading:has(>.folio-outline) {grid-template-columns:minmax(0,1fr) minmax(150px,210px)}
+  .folio-outline {position:sticky;top:8px;max-height:45vh;overflow:auto}
+}
+@container stage (max-width:759px) {
+  .folio-outline {grid-row:1;max-height:108px;overflow:auto}
+}
+.folio-trend {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.folio-trend .md-spark {display:block;width:min(260px,100%);height:48px;margin:6px 0;color:var(--rt-color)}
+.folio-trend .md-spark path.md-l {animation:none;stroke:var(--rt-color);stroke-dasharray:none;stroke-dashoffset:0}
+.folio-trend p,.folio-share {font-size:11px;color:var(--rt-muted)}
+.folio-share {display:block;white-space:nowrap}
+/* Fit the media controls in the result pane, including the short preview on narrow screens. */
+.rope-table[data-rope-active=desk] .stage-preview-doc {
+  --folio-clearance:calc(clamp(15px,2cqi,30px) + 16px);
+}
+.rope-table[data-rope-active=desk] .stage-preview-doc:has(>p[role=status]) {
+  --folio-clearance:calc(clamp(15px,2cqi,30px) + 62px);
+}
+.rope-table[data-rope-active=desk] .stage-preview-doc .stage-preview-film {
+  max-block-size:clamp(128px,calc(100cqh - var(--folio-clearance)),640px);
+  object-fit:contain;
+}
+.rope-table[data-rope-active=desk] .stage-preview-doc .stage-preview-gallery .stage-preview-media {
+  max-block-size:clamp(96px,calc(100cqh - var(--folio-clearance) - 70px),540px);
+  object-fit:contain;
+}

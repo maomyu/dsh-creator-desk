@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "定稿",
+    "en": "Lock the Copy"
+  },
+  "description": {
+    "zh": "记下用户认可的这一版文字。定稿后才出图、录制或做视频。",
+    "en": "Records that the user has approved this version of the copy. Pictures, recording and video production start only after this."
+  },
+  "output": [
+    "text"
+  ]
+}

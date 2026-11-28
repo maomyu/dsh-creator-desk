@@ -1,0 +1,27 @@
+{
+  "version": "0.1.3",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-research"
+  ],
+  "requires": [
+    "dsh-creator-desk",
+    "dsh-media-providers"
+  ],
+  "title": {
+    "zh": "赛道爆款调研",
+    "en": "Sector Research"
+  },
+  "description": {
+    "zh": "围绕一个赛道，用有出处的公开样本制作调研报告、机会假设和试验选题。用户说“调研这个赛道”“看看什么内容值得做”“分析行业爆款”时使用；跨平台指标分别比较，不将单页搜索当全量榜单。",
+    "en": "Sector Research using source-linked evidence and explicit uncertainty."
+  },
+  "output": [
+    "text"
+  ]
+}

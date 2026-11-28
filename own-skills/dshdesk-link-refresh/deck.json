@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "换新链接",
+    "en": "Refresh a Link"
+  },
+  "description": {
+    "zh": "小红书原帖链接缺访问参数或打不开时，找到同一篇笔记的新链接换上。",
+    "en": "When a Xiaohongshu link lacks its access parameters or no longer opens, finds a fresh link to the same note."
+  },
+  "output": [
+    "text"
+  ]
+}

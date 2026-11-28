@@ -1,0 +1,50 @@
+/* 共享层。只修改工作台内的 DSH 原生提问。 */
+[data-wb-shell] [data-question-key] > section {
+  color:var(--ink);
+  border-color:var(--ac-line);
+}
+[data-wb-shell] [data-question-key] :is([data-question-scroll],[role=radiogroup]) {padding:0!important;margin:0;width:100%}
+[data-wb-shell] [data-question-key] [data-question-scroll] > div:first-child {margin:0!important}
+[data-wb-shell] [data-question-key] [data-option-row] {display:grid;grid-template-columns:minmax(0,1fr);gap:0 8px;border-width:0;width:100%;margin:0;box-sizing:border-box}
+[data-wb-shell] [data-question-key] > section:not(:has([aria-checked="true"]))::after {content:"也可以直接打字回答";font:12px/19.2px var(--sans);color:var(--ink3)}
+[data-wb-shell] [data-question-key] [data-option-row]:hover {
+  background:var(--ac-soft);
+  box-shadow:inset 0 0 0 1px var(--ac-line);
+}
+[data-wb-shell] [data-question-key] [data-option-row]:has([aria-checked="true"]) {
+  box-shadow:inset 0 0 0 1px var(--ac);
+  background:var(--ac-soft);
+}
+[data-wb-shell] [data-question-key] textarea {caret-color:var(--ac)}
+[data-wb-shell] [data-question-key] textarea:focus-visible {outline-color:var(--ac)}
+[data-wb-shell] [data-question-key] [data-wb-question-prices] {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  font-size:12px;
+  order:-1;
+}
+[data-wb-shell] [data-question-key] [data-wb-question-prices] span {
+  border-radius:99px;
+  padding:2px 8px;
+  color:var(--warn);
+  background:var(--warn-soft);
+}
+[data-wb-shell] [data-question-key] [data-wb-question-prices] span + span {color:var(--ink2);background:var(--soft)}
+[data-wb-shell] [data-question-key] section:is([data-wb-question-single],[data-wb-question-priced]) > header > div:first-child {display:none}
+[data-wb-shell] [data-question-key] [data-wb-question-single] {position:relative}
+[data-wb-shell] [data-question-key] [role="radiogroup"] > div:not([data-option-row]) {display:none}
+[data-wb-shell] [data-question-key] [data-wb-question-single] > header {
+  position:absolute; inset:8px 8px auto auto;z-index:1;
+  opacity:0;
+}
+[data-wb-shell] [data-question-key] [data-wb-question-single] > header:focus-within,
+[data-wb-shell] [data-question-key] [data-wb-question-single]:hover > header {opacity:1}
+[data-wb-shell] [data-question-key] [data-wb-question-single] > header button:not([aria-label*="放弃"]):not([aria-label*="Dismiss"]) {display:none}
+/* footer 里的按钮一个都不藏：提交键永远可见可用。上一题/下一题/跳过保留原生样式当次要按钮，
+   只把最右的提交键用工作台强调色。 */
+[data-wb-shell] [data-question-key] > section > footer {align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+[data-wb-shell] [data-question-key] > section > footer > [role="status"] {flex:1 1 auto;min-width:0}
+[data-wb-shell] [data-question-key] > section > footer > div:last-child {display:flex;flex-wrap:wrap;gap:8px}
+[data-wb-shell] [data-question-key] > section > footer > div:last-child > button:last-child:not(:disabled) {background:var(--ac);color:var(--bg)}
+

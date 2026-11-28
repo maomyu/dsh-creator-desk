@@ -1,0 +1,20 @@
+.wb-receipt.vw-plan-card {display:block;box-sizing:border-box}
+.vw-plan-heading {display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.vw-plan-card button {padding:0;border:0;background:transparent;color:var(--ink2);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;flex-shrink:0}
+.vw-plan-details {margin-block-start:8px;padding-block-start:8px;border-block-start:1px solid var(--line)}
+.vw-plan-details > p,.vw-plan-times,.vw-plan-list time,.vw-plan-list small {font-size:12px;color:var(--ink2)}
+.vw-plan-times {display:flex;flex-wrap:wrap;gap:6px 16px;margin-block-end:8px;font-variant-numeric:tabular-nums}
+.vw-plan-list {display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:13px;line-height:1.55}
+.vw-plan-list > li {min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px}
+.vw-plan-list header {margin-block-end:7px}
+.vw-plan-list header button {font-size:13px;font-weight:600;color:var(--ink)}
+.vw-plan-list time {font-variant-numeric:tabular-nums}
+.vw-plan-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow-wrap:anywhere}
+.vw-plan-compare[data-has-original="false"] {grid-template-columns:minmax(0,1fr)}
+.vw-plan-original {display:flex;align-items:flex-start;gap:8px}
+.vw-plan-original img {flex:none;width:68px;max-height:112px;border-radius:5px;object-fit:contain;background:var(--soft)}
+.vw-plan-compare p {margin:3px 0 5px;white-space:pre-wrap}
+.vw-plan-fallback {min-height:0;max-height:min(45%,26rem);overflow:auto;padding:0 13px 8px}
+@container (max-width:430px) {.vw-plan-compare {grid-template-columns:minmax(0,1fr);gap:8px}}
+.vw-sheet .vw-grid:not([data-transcript]) {grid-template-columns:minmax(0,1fr)}
+.vw-sheet .vw-grid:not([data-transcript]) > .vw-player {inline-size:min(100%,340px);margin-inline:auto}

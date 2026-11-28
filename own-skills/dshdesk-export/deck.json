@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "导出和排期",
+    "en": "Export and Schedule"
+  },
+  "description": {
+    "zh": "导出抖音、小红书的发布包；公众号换排版、存草稿；排进日历到点提醒。只准备内容，不代发。",
+    "en": "Exports posting packages for Douyin and Xiaohongshu, sets the WeChat layout and saves WeChat drafts, and schedules reminders. Prepares content only; never posts."
+  },
+  "output": [
+    "text"
+  ]
+}

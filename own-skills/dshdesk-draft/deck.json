@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "开稿和找稿",
+    "en": "Draft"
+  },
+  "description": {
+    "zh": "在自媒体工作台开一篇稿或找到已有的稿。一个选题一篇稿，后面的写、出图、导出都带着它。",
+    "en": "Opens a draft in the media desk or finds an existing one. One topic is one draft; every later step refers to it."
+  },
+  "output": [
+    "text"
+  ]
+}

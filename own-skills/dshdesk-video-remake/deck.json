@@ -1,0 +1,26 @@
+{
+  "version": "0.1.4",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "复刻原片",
+    "en": "Remake a Video"
+  },
+  "description": {
+    "zh": "照一条原片 1:1 复刻：原片和素材交给 Hypit 写方案，列出还差什么，一样一样补。",
+    "en": "Remakes a video shot for shot: Hypit plans from the original and your material, then lists what is still missing."
+  },
+  "output": [
+    "text"
+  ]
+}

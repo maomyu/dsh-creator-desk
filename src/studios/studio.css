@@ -1,0 +1,28 @@
+/* Studio controls keep their own scope while the conversation and results share the desk. */
+.iw-tabletop[data-rope-active=image] {
+  --iw-bg:var(--rt-surface);--iw-raised:var(--rt-surface);--iw-sunken:var(--rt-edge);
+  --iw-ink:var(--rt-ink);--iw-ink2:var(--rt-muted);--iw-ink3:var(--rt-muted);
+  --iw-line:var(--rt-rule);--iw-accent:var(--rt-color);
+  --iw-accent-soft:var(--rt-accent-soft);--iw-accent-line:var(--rt-accent-line);
+}
+.iw-tabletop[data-rope-active=image],
+.iw-tabletop[data-rope-active=image] .iw-canvas {
+  --iw-fill:var(--rt-action);--iw-fill-ink:var(--rt-on-action);
+}
+.iw-tabletop .iw-tabletop-stage { min-height:0; width:100%; display:flex; flex-direction:column; flex:1; color:var(--iw-ink); }
+.iw-tabletop .iw-tabletop-tools { display:flex; gap:8px; align-items:center; justify-content:flex-end; padding:4px 12px; border-bottom:1px solid var(--iw-border); }
+.iw-tabletop .iw-display { display:flex; min-height:160px; width:100%; min-width:0; border-left:0; position:relative; flex:1; }
+.iw-tabletop .iw-canvas { width:100%; }
+.iw-tabletop .iw-log { height:100%; width:100%; min-height:0; min-width:0; }
+.iw-tabletop .iw-scroll { min-height:0; }
+.iw-tabletop .iw-log .iw-composer { flex-shrink:0; }
+.iw-tabletop .iw-welcome { min-height:0; padding:10px 16px 8px; }
+.iw-tabletop .iw-welcome-inner { max-width:none; margin:0; }
+.iw-tabletop .iw-welcome-title { font:650 15px/1.45 var(--iw-font,system-ui); letter-spacing:0; animation:none; }
+.iw-tabletop .iw-welcome-lede { margin:3px 0 6px!important; font-size:12px; animation:none; }
+.iw-tabletop .iw-welcome .iw-starters { margin-top:8px; gap:5px; }
+.iw-tabletop .iw-welcome .iw-shelf { margin-top:12px; }
+.iw-tabletop .iw-tabletop-stage [role=tablist] { display:flex; gap:6px; flex-shrink:0; padding:4px 0; border-bottom:1px solid var(--rt-rule); }
+.iw-tabletop .iw-tabletop-stage [role=tab] { display:inline-flex; align-items:center; gap:5px; min-height:30px; padding:4px 12px; color:var(--rt-muted); }
+.iw-tabletop .iw-tabletop-stage [role=tab][aria-selected=true] { color:var(--rt-color); font-weight:650; }
+.iw-tabletop .iw-composer { padding:6px 12px 8px; }

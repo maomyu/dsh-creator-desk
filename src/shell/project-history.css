@@ -1,0 +1,132 @@
+/* 多个插件共享，原样复制。 */
+.wb-project-layout { display: contents; }
+.wb-project-layout[data-history-active] {
+  display: flex;
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.wb-project-layout[data-history-active] > :last-child {
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 0;
+}
+.wb-project-history {
+  --wb-project-width: 188px;
+  --wb-project-rail: 42px;
+  --wb-project-rule: color-mix(in srgb, var(--wb-ink, CanvasText) 12%, transparent);
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 var(--wb-project-rail);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-end: 1px solid var(--wb-project-rule);
+  background: var(--wb-bg, Canvas);
+  color: var(--wb-ink, CanvasText);
+  font: 13px/1.4 var(--dsw-font-family, system-ui, sans-serif);
+}
+.wb-project-history[data-expanded] { flex-basis: var(--wb-project-width); }
+.wb-project-history__header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px;
+  min-height: 32px;
+}
+.wb-project-history button {
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wb-project-history button:hover { background: var(--wb-hover, color-mix(in srgb, CanvasText 7%, transparent)); }
+.wb-project-history button:focus-visible { outline: 2px solid var(--wb-ac, Highlight); outline-offset: -2px; }
+.wb-project-history button:disabled { opacity: .55; cursor: default; }
+.wb-project-history__toggle { display: grid; place-items: center; width: 31px; height: 31px; padding: 0; }
+.wb-project-history__content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 7px 12px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.wb-project-history__content ul { margin: 0 0 6px; padding: 0; list-style: none; }
+.wb-project-history__content p { margin: 7px; color: var(--wb-muted, GrayText); font-size: 12px; }
+.wb-project-history__content button {
+  width: 100%;
+  padding: 6px;
+  text-align: start;
+}
+.wb-project-history__content button :is(span, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-project-history__content small { color: var(--wb-muted, GrayText); font-size: 11px; }
+.wb-project-history__chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.wb-project-history__chat > button:first-child { min-width: 0; }
+.wb-project-history__chat .wb-project-history__action {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 26px;
+  min-height: 26px;
+  margin-inline-start: 2px;
+  color: var(--wb-muted, GrayText);
+  font-size: 11px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wb-project-history__chat > button[aria-label^="归档："] { opacity: 0; }
+  .wb-project-history__chat:is(:hover, :focus-within) > button[aria-label^="归档："] { opacity: 1; }
+}
+.wb-project-history__archive summary {
+  padding: 6px;
+  color: var(--wb-muted, GrayText);
+  font-size: 12px;
+  cursor: pointer;
+}
+.wb-project-history__archived-label { min-width: 0; padding: 6px; }
+.wb-project-history__archived-label :is(span, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-project-history__content button[aria-current] {
+  background: var(--wb-soft, var(--wb-project-rule));
+  color: var(--wb-ac, CanvasText);
+  font-weight: 600;
+}
+.wb-project-history__content .wb-project-history__new {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: var(--wb-ac, CanvasText);
+}
+.wb-project-layout[data-history-compact] .wb-project-history { flex-basis: var(--wb-project-rail); }
+.wb-project-layout[data-history-compact] .wb-project-history__header strong { display: none; }
+.wb-project-layout[data-history-compact] .wb-project-history__content {
+  position: absolute;
+  z-index: 6;
+  inset-block: 41px 8px;
+  inset-inline-start: 5px;
+  box-sizing: border-box;
+  width: min(230px, calc(100% - 10px));
+  border: 1px solid var(--wb-project-rule);
+  border-radius: 8px;
+  background: var(--wb-bg, Canvas);
+  box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 15%, transparent);
+}

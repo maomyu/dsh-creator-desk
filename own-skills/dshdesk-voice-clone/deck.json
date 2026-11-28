@@ -1,0 +1,27 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk",
+    "dsh-media-providers"
+  ],
+  "title": {
+    "zh": "我的声音",
+    "en": "My Voice"
+  },
+  "description": {
+    "zh": "用本人（或已授权）的一段干净人声建私有音色，之后配旁白就用它。",
+    "en": "Builds a private voice from a clean recording of yourself (or an authorised speaker) for later narration."
+  },
+  "output": [
+    "text"
+  ]
+}

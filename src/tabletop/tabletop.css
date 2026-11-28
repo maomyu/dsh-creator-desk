@@ -1,0 +1,302 @@
+/* DSH owns the column widths. Span the two existing tracks so leaving the main
+   slot immediately restores the user's layout, including an open file preview. */
+[data-slot="root"] > :has([data-slot="main"] [data-rope-active]) > :has(> div > [data-slot="main"]){
+  grid-column:1 / 3;border-inline-start:0;
+}
+[data-slot="root"] > :has([data-slot="main"] [data-rope-active]):not([data-sidebar-drawer]:not([data-sidebar-collapsed])) > :is(:has(> [data-slot="sidebar"]),[data-shell-leading],[data-side="sidebar"]),
+[data-slot="root"] > :has([data-slot="main"] [data-rope-active]):not([data-sidebar-drawer]:not([data-sidebar-collapsed])) [data-width-handle="left"]{
+  display:none!important;
+}
+[data-slot="main"] [data-phase]:has(> [data-conversation-content] [data-rope-active]) > [data-slot="conversation.header"]{
+  display:none!important;
+}
+[data-slot="main"]:has([data-rope-active]){--dsh-frame-leading-clearance:0px}
+[data-sidebar-drawer] [data-global-panel]:has(> [data-slot="main"] [data-rope-active]){padding-block-start:0}
+/* Production tabletop. Keep these rules inside the active workbench frame because
+   DSH composes all registered conversation frames around the same native chat. */
+.rope-table[data-rope-active]{
+  --rt-paper:light-dark(#f7f3e8,#1b2338);
+  --rt-surface:light-dark(#fffcf4,#252f47);
+  --rt-rule:light-dark(#d0cdbf,#46526c);
+  --rt-ink:light-dark(#182341,#f3f1ea);
+  --rt-muted:light-dark(#4f596e,#bac4db);
+  --rt-edge:light-dark(#eee8d8,#202a41);
+  --rt-kraft:light-dark(#fbefbf,#41382a);
+  --rt-color:light-dark(#2448bd,#a6bcfc);
+  --rt-chrome:light-dark(#1d3dbb,#243e87);
+  --rt-rail-blue:light-dark(#2449cd,#263f92);
+  --rt-on-chrome:#fffaf0;
+  --rt-action:#ffd64f;
+  --rt-on-action:#17213c;
+  --rt-audio:light-dark(#eaeef9,#2b3956);
+  --rt-accent-soft:light-dark(#e7edff,#364a75);
+  --rt-accent-line:light-dark(#c8d3f5,#50618b);
+  --rt-screen:#17213b;
+  --desk-board:var(--rt-paper);--desk-board-rail:var(--rt-surface);--desk-board-surface:var(--rt-surface);
+  --desk-board-audio:var(--rt-audio);--desk-board-rule:var(--rt-rule);--desk-board-muted:var(--rt-muted);
+  --desk-board-accent:var(--rt-color);--desk-board-accent-soft:var(--rt-accent-soft);--desk-board-accent-line:var(--rt-accent-line);
+  --desk-board-shadow:0 3px 10px #211a1210;--desk-board-card:inset 0 0 0 1px var(--rt-rule);
+  position:relative;isolation:isolate;box-sizing:border-box;display:grid!important;flex:1 1 0%;
+  grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  grid-template-rows:[toolbar] auto [rail] auto [controls] auto [notice] auto [preview] 0 [side-top] auto [side-body] minmax(0,1fr);
+  inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;overflow:hidden;color:var(--rt-ink);background:var(--rt-paper);
+}
+/* Use the same palette for the host's chat and workbench-specific controls. */
+.rope-table[data-rope-active][data-wb-shell][data-wb-accent] {
+  --bg:var(--rt-surface);--surface:var(--rt-surface);--ink:var(--rt-ink);
+  --ink2:var(--rt-muted);--ink3:var(--rt-muted);--line:var(--rt-rule);--line2:var(--rt-rule);
+  --wb-ac:var(--rt-color);--wb-soft:var(--rt-accent-soft);--wb-line:var(--rt-accent-line);
+}
+.rope-table[data-rope-active][data-wb-shell] :is(.stage-scope,.iw-canvas) {
+  --stage-c-canvas:var(--rt-paper);--stage-c-surface:var(--rt-surface);--stage-c-soft:var(--rt-edge);
+  --stage-c-ink:var(--rt-ink);--stage-c-ink-2:var(--rt-muted);--stage-c-line:var(--rt-rule);
+  --stage-c-accent:var(--rt-color);--stage-c-accent-soft:var(--rt-accent-soft);--stage-c-accent-line:var(--rt-accent-line);
+}
+.rope-table > :is(.rt-toolbar,.rt-rail,.rt-rail-foot,.rt-error){grid-column:1/-1;min-inline-size:0;box-sizing:border-box}
+.rope-table > .rt-toolbar{grid-row:toolbar}
+.rope-table > .rt-rail{grid-row:rail}
+.rope-table > .rt-rail-foot{grid-row:controls}
+.rope-table > .rt-error{grid-row:notice}
+.rope-table :where(.rt-toolbar,.rt-rail,.rt-rail-foot,.rt-side-head,.rt-index) :where(button){font:inherit;color:inherit;background:transparent;border:none;cursor:pointer}
+.rope-table :is(.rt-toolbar,.rt-rail,.rt-rail-foot,.rt-side-head,.rt-index) button:disabled{cursor:default;opacity:.65}
+.rope-table :is(.rt-toolbar,.rt-rail,.rt-rail-foot,.rt-side-head,.rt-index) :focus-visible{outline:2px solid var(--wb-ac,Highlight);outline-offset:-2px}
+.rope-table .rt-toolbar{position:relative;z-index:4;display:flex;align-items:center;gap:clamp(8px,2vw,24px);padding:0 14px;min-height:37px;border-bottom:1px solid var(--rt-rule);background:var(--rt-surface);font-size:13px}
+.rope-table .rt-switch{position:relative;flex:none}.rope-table .rt-switch>button{display:flex;align-items:center;gap:8px;min-height:36px;padding:0}
+.rope-table .rt-switch>button i,.rope-table .rt-peg{display:block;width:7px;height:18px;border-radius:2px;background:linear-gradient(90deg,#a27852,#e7c498 45%,#b28a61 70%);transform:rotate(-9deg)}
+.rope-table .rt-switch>button span{font-size:11px;color:var(--rt-muted)}
+.rope-table .rt-menu{position:absolute;top:100%;left:-4px;min-width:146px;padding:4px;border:1px solid var(--rt-rule);border-radius:0 0 6px 6px;background:var(--rt-surface);box-shadow:0 6px 16px #17101924}
+.rope-table .rt-menu button{display:block;width:100%;padding:7px 9px;text-align:start;border-radius:3px}
+.rope-table .rt-menu button:is([aria-current],:hover){background:var(--rt-edge)}
+.rope-table .rt-pages{display:flex;align-items:center;gap:clamp(6px,1.6vw,18px);overflow:auto;scrollbar-width:thin;white-space:nowrap}
+.rope-table .rt-pages button{font-size:12px;padding:6px 2px}
+.rope-table .rt-pages button[aria-current]{font-weight:650;box-shadow:inset 0 -2px currentColor}
+.rope-table .rt-rail{max-height:min(212px,36dvh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;background:linear-gradient(var(--rt-paper),var(--rt-edge))}
+.rope-table .rt-line{width:max-content;min-width:100%;position:relative}
+.rope-table .rt-line>svg{position:absolute;inset:0 0 auto;width:100%;height:50px;pointer-events:none}
+.rope-table .rt-line>svg path{fill:none;stroke:#ccaf79;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.rope-table .rt-line>svg path+path{stroke:#8e7450;stroke-width:1;stroke-dasharray:2 5}
+.rope-table .rt-cards{display:flex;align-items:flex-start;justify-content:center;gap:15px;padding:13px 20px 17px}
+.rope-table .rt-card{position:relative;display:flex;flex:none;width:clamp(130px,12vw,162px);min-height:72px;margin-top:var(--sag,0);padding:0;border:0;border-radius:5px;background:transparent;color:var(--rt-ink);text-align:start;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.rope-table .rt-slip{position:relative;display:flex;flex:1 1 auto;min-width:0;flex-direction:column;align-items:start;gap:4px;padding:15px 10px 8px;
+  border-radius:inherit;border-top:4px solid var(--rt-color);background:var(--rt-surface);box-shadow:0 1px 2px #211b2230,0 5px 8px -4px #211b2238;
+  transform:rotate(var(--tilt,0deg));transform-origin:50% 0;pointer-events:none}
+.rope-table .rt-cards{user-select:none}
+.rope-table .rt-rail[data-dragging],.rope-table .rt-rail[data-dragging] *{cursor:grabbing}
+.rope-table .rt-card[aria-current]>.rt-slip{box-shadow:0 0 0 2px var(--rt-color),0 5px 8px -4px #211b2238}
+.rope-table .rt-peg{position:absolute;z-index:1;pointer-events:none;top:-13px;left:calc(50% - 3.5px);height:17px;transform:rotate(-3deg);background:linear-gradient(90deg,#969aa0,#f0f0ed 45%,#a2a5a8 70%)}
+.rope-table .rt-slot{display:inline-block;font-size:9px;line-height:1.4;color:var(--rt-color);font-weight:700}
+.rope-table .rt-card strong{font:650 12px/1.4 system-ui,sans-serif}.rope-table .rt-card small,.rope-table .rt-index small{display:block;font-size:10px;line-height:1.4;color:var(--rt-muted)}
+.rope-table .rt-card.rt-new{width:55px;min-height:70px}.rope-table .rt-new>.rt-slip{display:grid;place-items:center;padding:0;border:1px dashed var(--rt-rule);background:transparent;box-shadow:none;font-size:24px}
+.rope-table .rt-rail-foot{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 clamp(12px,2vw,30px);background:var(--rt-edge);border-block:1px solid var(--rt-rule)}
+.rope-table .rt-rail-foot button{font-size:11.5px;min-height:29px;white-space:nowrap}
+.rope-table .rt-rail-foot>button:last-child{margin-inline-start:auto;color:var(--rt-muted)}
+.rope-table .rt-rail-foot .rt-origin{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:40%;color:var(--rt-muted)}
+.rope-table button.rt-index-toggle{flex:none;margin-inline-start:auto;min-height:30px;padding:0 10px;border-radius:5px;border:1px solid var(--rt-rule);font-weight:650;background:var(--rt-kraft);white-space:nowrap}
+.rope-table>.rt-canvas,.rope-table>.rt-directory{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.rope-table>.rt-canvas{grid-area:side-top / 1 / span 2 / 2}
+.rope-table[data-rope-view=result]>.rt-canvas{grid-column:1/-1}
+.rope-table>.rt-side-head{grid-area:side-top / 2;display:flex;align-items:center;gap:8px;min-width:0;padding-inline:12px 6px;background:var(--rt-surface);box-shadow:inset 1px -1px var(--rt-rule);font-weight:650;font-size:12px}
+.rope-table .rt-side-close{min-width:32px;min-height:32px;margin-inline-start:auto;font-size:20px;color:var(--rt-muted)}
+.rope-table > :is(.rt-directory,[data-rope-chat]){grid-area:side-body / 2;box-shadow:inset 1px 0 var(--rt-rule);background:var(--rt-surface)}
+.rope-table>.rt-canvas>.wb-result-pane{display:flex;flex:1 1 0%;min-width:0;min-height:0;width:100%;max-width:none;margin:0}
+.rope-table[data-rope-active] > [data-rope-chat]{box-sizing:border-box;display:flex!important;flex-direction:column;inline-size:100%!important;max-inline-size:100%!important;min-inline-size:0!important;min-block-size:0!important;block-size:auto!important;margin:0!important;position:relative}
+.rope-table[data-rope-active]>[hidden]{display:none!important}
+.rope-table[data-rope-narrow]:not([data-rope-view=result]){grid-template-rows:[toolbar] auto [rail] auto [controls] auto [notice] auto [preview] minmax(90px,7fr) [side-top] auto [side-body] minmax(0,13fr)}
+.rope-table[data-rope-narrow]:not([data-rope-view=result])>.rt-canvas{grid-area:preview / 1 / span 1 / -1}
+.rope-table[data-rope-narrow] > :is(.rt-side-head,.rt-directory,[data-rope-chat]){grid-column:1/-1;box-shadow:none}
+.rope-table[data-rope-narrow]>.rt-side-head{border-block:1px solid var(--rt-rule)}
+.rope-table .rt-error{margin:0;padding:3px 12px;color:light-dark(#9c332d,#eda99f);font-size:12px}
+.rope-table .rt-index{overflow:auto;min-height:0;flex:1 1 auto;padding:10px clamp(12px,2vw,25px) 18px}
+.rope-table .rt-index-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--rt-rule);padding-bottom:6px}
+.rope-table .rt-index-tabs{margin-right:auto;display:flex;gap:5px}
+.rope-table .rt-index-tools button{padding:4px 6px;font-size:12px}
+.rope-table .rt-index-tools [aria-pressed=true]{box-shadow:inset 0 -2px var(--rt-color);font-weight:650}
+.rope-table .rt-index-tools :is(input,select){font:inherit;font-size:12px;color:var(--rt-ink);background:var(--rt-surface);border-radius:4px;border:1px solid var(--rt-rule);padding:4px 6px;max-width:100%}
+.rope-table .rt-index input{width:130px}.rope-table .rt-index ul{list-style:none;padding:0;margin:0}
+.rope-table .rt-index li{display:flex;gap:5px;align-items:center;border-bottom:1px solid var(--rt-rule)}
+.rope-table .rt-index li button{font-size:12px;padding:5px}
+.rope-table .rt-index li .rt-index-title{flex:1;min-width:0;text-align:start;overflow-wrap:anywhere;padding:5px 0}
+.rope-table .rt-index-title[aria-current] b{color:var(--rt-color)}
+.rope-table .rt-index p{color:var(--rt-muted);font-size:12px}
+@media(max-height:620px){.rope-table .rt-rail{max-height:min(182px,34dvh)}.rope-table .rt-card{min-height:62px}.rope-table .rt-cards{padding-bottom:18px}.rope-table .rt-rail-foot{min-height:25px}}
+/* Business pages measure their actual canvas, including when the host sidebars narrow it. */
+.rope-table>.rt-canvas{container:md / inline-size}
+.rope-table[data-rope-active=desk]>.rt-canvas{container-type:size}
+.rope-table .md-workbench-content{display:flex;flex-direction:column;min-width:0}
+@container md (max-width:620px){
+  .rope-table .md-review{grid-template-columns:minmax(0,1fr);width:calc(100% - 24px);gap:10px;padding-block:12px 20px}
+  .rope-table .md-review>.md-card{padding:14px;min-width:0}
+  .rope-table .md-review .md-headline{font-size:clamp(19px,5cqi,24px);line-height:1.4}
+  .rope-table .md-review .md-empty{padding:12px 0;text-align:start}
+  .rope-table .md-week-days{display:flex;overflow-x:auto}.rope-table .md-week-days>div{flex:1 0 58px}
+  .rope-table .stage-scope .schedule-week-grid{grid-template-columns:minmax(0,1fr)}
+}
+/* Replace only the host's generic hero greeting. Keep its workspace/preset selector,
+   native composer slots, drag targets and our own contextual greeting functional. */
+.rope-table[data-rope-active=desk][data-desk-hero] [data-chain-overlay-fallback="conversation.composer"] > div:has(> .md-welcome) > :first-child:not([data-slot],.md-welcome):not(:has(button,input,textarea,[contenteditable=true])){display:none}
+.rope-table .rt-cue{flex:none;display:grid;place-items:center;width:28px;height:28px;color:var(--rt-muted);border-radius:5px}
+.rope-table .rt-cue[aria-pressed=true]{color:var(--rt-color)}
+.rope-table .rt-index-toggle kbd{font:10px/1 ui-monospace,monospace;opacity:.75;margin-inline-start:3px}
+.rope-table .rt-rail-foot .rt-index-open{display:inline-flex;align-items:center;gap:6px;color:var(--rt-ink)}
+.rope-table .rt-rail-foot .rt-index-open[aria-expanded=true]{color:var(--rt-color)}
+.rope-table .rt-rail-foot .rt-index-open b{font-weight:700;font-variant-numeric:tabular-nums}
+.rope-table .rt-rail-foot .rt-index-open kbd{font:10px/1 ui-monospace,monospace;color:var(--rt-muted);opacity:.8}
+.rope-table .rt-index-tools input{width:145px}
+
+/* The toolbar is also the window drag region on desktop. Keep the native macOS
+   traffic lights clear while exposing every workbench control to pointer input. */
+.rope-table .rt-toolbar{min-height:46px;background:var(--rt-paper);-webkit-app-region:drag}
+.rope-table .rt-toolbar :is(button,nav,.rt-switch,.rt-menu){-webkit-app-region:no-drag}
+.rope-table .rt-switch>button{min-height:38px;font-size:15px}
+.rope-table .rt-menu{min-width:164px}
+.rope-table .rt-menu .rt-exit{margin-top:4px;border-top:1px solid var(--rt-rule);border-radius:0}
+html[data-platform=darwin]:not([data-fullscreen]) .rope-table .rt-toolbar{padding-inline-start:88px}
+.rope-table .rt-pages button{font-size:13px}
+.rope-table .rt-cards{gap:22px;padding:20px 24px 30px}
+.rope-table .rt-card{min-height:88px}.rope-table .rt-slip{padding:19px 11px 10px;border-top-width:6px}
+.rope-table .rt-card strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:700 13px/1.4 system-ui,sans-serif}
+.rope-table .rt-slot{position:absolute;top:-7px;left:8px;padding:1px 6px;border-radius:8px;background:var(--rt-color);color:var(--rt-surface)}
+.rope-table .rt-card[aria-current]>.rt-slip::after{content:"";position:absolute;bottom:-10px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--rt-color)}
+.rope-table .rt-card.rt-new{width:66px;min-height:84px}
+.rope-table .rt-resume-chat{display:none}
+
+/* 宽屏：对话不再切走一栏。画布保持整宽，对话是一页摊在右上、从绳上取下来的纸：
+   顶上钉着木夹，右上折角，靠阴影浮在桌面上，而不是靠一条竖线把版面劈开。
+   画布内容会避开这页纸（右侧留出它的宽度），所以没有一处会被盖住。
+   窄屏和目录视图保持原来的分栏。 */
+@media(min-width:1100px){
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow]){
+    grid-template-columns:minmax(0,1fr);
+    --rt-sheet-w:min(460px,44%);
+  }
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow])>.rt-canvas{
+    grid-area:side-top / 1 / span 2 / 2;
+    padding-inline-end:calc(var(--rt-sheet-w) + 16px);
+  }
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow])>:is(.rt-side-head,[data-rope-chat]){
+    grid-column:1 / -1;
+  }
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow])>.rt-side-head{
+    position:absolute;z-index:3;top:0;right:0;width:var(--rt-sheet-w);
+    border-radius:10px 10px 0 0;
+    box-shadow:0 0 0 1px var(--rt-rule),0 10px 22px -20px #211b22;
+  }
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow])>[data-rope-chat]{
+    position:absolute;z-index:2;right:0;top:34px;bottom:0;inline-size:var(--rt-sheet-w)!important;
+    border-radius:0 0 10px 10px;background:var(--rt-surface);
+    box-shadow:0 0 0 1px var(--rt-rule),0 18px 40px -30px #211b22;
+  }
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow])>.rt-side-head::before{
+    content:"";position:absolute;left:calc(50% - 4px);top:-12px;width:8px;height:20px;border-radius:2px;
+    background:linear-gradient(90deg,#969aa0,#f0f0ed 45%,#a2a5a8 70%);transform:rotate(-4deg);
+    box-shadow:0 1px 2px #211b2233;
+  }
+  .rope-table[data-rope-view=chat][data-rope-active]:not([data-rope-narrow])>.rt-side-head::after{
+    content:"";position:absolute;right:0;top:0;width:16px;height:16px;
+    background:linear-gradient(225deg,var(--rt-paper) 48%,transparent 50%);
+    border-start-end-radius:10px;
+  }
+}
+/* A tool detail or a message's context link can open a native secondary view. */
+[data-rope-active] [data-rope-chat] [data-chat-flow-kind="turn-tail"]:has([data-slot="conversation.chat.assistant-actions"] > .lc-jump){display:block!important}
+.rope-table [data-rope-chat] [data-turn-tail]:has(.lc-jump) [data-clock="end"] > :not([data-slot="conversation.chat.assistant-actions"]),
+.rope-table [data-rope-chat] [data-slot="conversation.chat.assistant-actions"]:has(> .lc-jump) > :not(.lc-jump){display:none}
+[data-phase]:has(> [data-slot="conversation.header"] [data-conversation-tabs] > [role=tab]:first-child[aria-selected=false]) > [data-conversation-content] .rt-resume-chat{display:inline-block;text-decoration:underline}
+.rope-table [data-rope-chat]{background:var(--rt-surface)}
+.rope-table [data-rope-chat] [data-composer-card]{max-width:100%;width:100%;border-radius:7px}
+
+/* Keep input suggestions above the workbench chrome and outside the chat
+   scroller. The sticky seat's transform hint would contain fixed overlays. */
+@supports (anchor-scope: --rt-composer) and (position-area: top center) {
+  .rope-table { anchor-scope: --rt-composer }
+  .rope-table [data-composer-card]:has([data-trigger-menu], > .wb-slash) { anchor-name: --rt-composer }
+  .rope-table > [data-rope-chat]:has([data-trigger-menu], .wb-slash) { z-index: 5 }
+  .rope-table [data-composer-seat]:has([data-trigger-menu], .wb-slash) { will-change: auto }
+  .rope-table [data-composer-card] :is([data-trigger-menu], .wb-slash) {
+    position: fixed;
+    position-anchor: --rt-composer;
+    position-area: top center;
+    position-visibility: always;
+    inset: auto;
+    align-self: end;
+    justify-self: start;
+    box-sizing: border-box;
+    width: anchor-size(width);
+    max-width: calc(100dvw - 16px);
+    max-height: min(400px, 48dvh, calc(100% - 8px)) !important;
+    margin: 0 0 4px;
+  }
+}
+
+@media(max-width:760px){
+  .rope-table .rt-toolbar{flex-wrap:wrap;gap:0 10px;padding-block:2px;min-height:38px}
+  .rope-table .rt-pages{order:2;flex:0 0 100%}
+  .rope-table .rt-pages button{min-height:31px}
+  .rope-table .rt-cards{gap:16px;padding:16px 18px 20px}
+  .rope-table .rt-card{width:125px;min-height:78px}
+}
+@media(max-height:620px){
+  .rope-table .rt-card,.rope-table .rt-card.rt-new{min-height:60px}
+  .rope-table .rt-cards{padding-block:13px 17px}
+}
+
+/* State takes effect on input. The peg and the live canvas keep their coordinates. */
+.rope-table .rt-chevron{display:inline-block}
+.rope-table .rt-switch>button[aria-expanded=true] .rt-chevron{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){
+  .rope-table .rt-slip{transition:translate 130ms ease-out}
+  .rope-table .rt-card[aria-current]>.rt-slip{translate:0 2px}
+  .rope-table .rt-card:active:not(:disabled)>.rt-slip{translate:0 3px}
+  .rope-table .rt-chevron{transition:transform 120ms ease-out}
+  .rope-table .rt-menu,.rope-table .rt-directory>.rt-index{animation:rt-unfold 140ms cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes rt-unfold{from{transform:translateY(-4px)}to{transform:translateY(0)}}
+
+.rope-table[data-rope-active] > .rt-toolbar {
+  background:var(--rt-chrome);color:var(--rt-on-chrome);border-color:var(--rt-rail-blue);
+}
+.rope-table[data-rope-active] .rt-switch > button i {background:var(--rt-action)}
+.rope-table[data-rope-active] :is(.rt-switch > button span,.rt-cue) {color:var(--rt-on-chrome)}
+.rope-table[data-rope-active] :is(.rt-pages button[aria-current],.rt-cue[aria-pressed=true]) {color:var(--rt-action)}
+.rope-table[data-rope-active] .rt-menu {color:var(--rt-ink)}
+.rope-table[data-rope-active] button.rt-index-toggle {
+  background:var(--rt-action);color:var(--rt-on-action);border-color:var(--rt-action);
+}
+.rope-table[data-rope-active] .rt-toolbar :focus-visible {outline-color:var(--rt-action)}
+.rope-table[data-rope-active] .rt-toolbar :is(.rt-index-toggle,.rt-menu button):focus-visible {outline-color:currentColor}
+.rope-table[data-rope-active] > .rt-rail {background:var(--rt-rail-blue)}
+.rope-table[data-rope-active] .rt-line > svg path {stroke:#f3cf8c}
+.rope-table[data-rope-active] .rt-line > svg path + path {stroke:#ae854f}
+.rope-table[data-rope-active] .rt-peg {background:linear-gradient(90deg,#b58d58,#f3cf8c 45%,#e9b676 70%)}
+.rope-table[data-rope-active] .rt-card[data-form=video],
+.rope-table[data-rope-active=video] .rt-card:not([data-form]) {
+  --rt-ticket:light-dark(#fbefbf,#41382a);--rt-color:light-dark(#624515,#f9d77a);
+}
+.rope-table[data-rope-active] .rt-card:is([data-form=note],[data-form=image]),
+.rope-table[data-rope-active=image] .rt-card:not([data-form]) {
+  --rt-ticket:light-dark(#f6d9ce,#513431);--rt-color:light-dark(#7e382d,#ffb6a6);
+}
+.rope-table[data-rope-active] .rt-card:is([data-form=article],[data-form=text],[data-form=voice]),
+.rope-table[data-rope-active=voice] .rt-card:not([data-form]) {
+  --rt-ticket:light-dark(#dbe7fa,#303c57);--rt-color:light-dark(#24498a,#b1cdff);
+}
+.rope-table[data-rope-active] .rt-card:not(.rt-new) > .rt-slip {
+  background:var(--rt-ticket,var(--rt-surface));color:var(--rt-color);
+}
+.rope-table[data-rope-active] .rt-card[aria-current] > .rt-slip {
+  box-shadow:0 0 0 2px var(--rt-action),0 5px 8px -4px #211b2238;
+}
+.rope-table[data-rope-active] .rt-card[aria-current] > .rt-slip::after {background:var(--rt-action)}
+.rope-table[data-rope-active] .rt-rail :focus-visible {outline-color:var(--rt-on-chrome)}
+.rope-table[data-rope-active] .rt-new > .rt-slip {border-color:#b9c7ff;color:var(--rt-on-chrome)}
+.rope-table[data-rope-active][data-wb-shell] [data-chat-flow-kind="user"] [data-message-bubble] {
+  background:var(--rt-accent-soft);color:var(--rt-ink);
+}
+.rope-table[data-rope-active] [data-composer-card] {background:var(--rt-surface)}
+.rope-table[data-rope-active] .wb-composer-label .wb-mark {background:var(--rt-color);color:var(--rt-surface)}
+.rope-table[data-rope-active][data-wb-shell][data-wb-accent] [data-composer-card] button:is([aria-label^="发送"],[aria-label^="Send"]) {
+  background-color:var(--rt-action)!important;color:var(--rt-on-action)!important;
+}
+.rope-table[data-rope-active][data-wb-shell][data-wb-accent] [data-composer-card] button:is([aria-label^="发送"],[aria-label^="Send"]):disabled {
+  background-color:color-mix(in srgb,var(--rt-action) 48%,var(--rt-surface))!important;
+}

@@ -1,0 +1,27 @@
+{
+  "version": "0.1.4",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-research"
+  ],
+  "requires": [
+    "dsh-creator-desk",
+    "dsh-media-providers"
+  ],
+  "title": {
+    "zh": "抖音选题雷达",
+    "en": "Douyin Topic Radar"
+  },
+  "description": {
+    "zh": "从抖音有出处的搜索样本提出可拍的选题和验证方案。用户说“抖音做什么选题”“找抖音赛道机会”“分析抖音热门内容”时使用；仅有标题/数据时只做初筛，不冒充已观看视频。",
+    "en": "Douyin Topic Radar using source-linked evidence and explicit uncertainty."
+  },
+  "output": [
+    "text"
+  ]
+}

@@ -1,0 +1,229 @@
+/* ══════════════════════════════════════════════════════════════════════
+   仪器级创作舞台 · 设计令牌
+   ──────────────────────────────────────────────────────────────────────
+   三组变量，彼此不许越界：
+   1. --dsh-*   宿主原生外壳（DSH）。锁死，不随工作台/主题主色漂移。
+   2. --stage-c-*     舞台画布。亮色 = 暖纸；暗色 = 光学暗房。
+   3. --acc-*   五套领域色。每个工作台只换 --stage-c-accent 的指向。
+   所有数值、计价、时间码走 tabular-nums（见 utilities.css .num）。
+   ══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── 排印 ─────────────────────────────────────────── */
+  --stage-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --stage-serif: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  --stage-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  /* ── 动效曲线 ─────────────────────────────────────── */
+  --stage-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --stage-ease-in-fast: cubic-bezier(0.4, 0, 1, 1);
+  --stage-ease-stage: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --stage-dur-quick: 140ms;
+  --stage-dur-base: 240ms;
+  --stage-dur-stage: 420ms;
+
+  /* ── DSH 原生外壳：亮色（茂宇红线 #f9fafb / #eceef0 / #0f1115 / #61666b / #4176e6）── */
+  --stage-dsh-rail: #f9fafb;
+  --stage-dsh-surface: #ffffff;
+  --stage-dsh-hover: #eceef0;
+  --stage-dsh-line: #e8e9eb;
+  --stage-dsh-line-2: #d9dbde;
+  --stage-dsh-ink: #0f1115;
+  --stage-dsh-ink-2: #61666b;
+  --stage-dsh-ink-3: #81858c;
+  --stage-dsh-blue: #4176e6;
+  --stage-dsh-blue-soft: #edf3fe;
+
+  /* ── 舞台：亮色暖纸 ───────────────────────────────── */
+  --stage-c-canvas: #f5f5f3;
+  --stage-c-canvas-deep: #ecebe6;
+  --stage-c-surface: #ffffff;
+  --stage-c-soft: #f1f0ec;
+  --stage-c-hover: #eae9e4;
+  --stage-c-ink: #151513;
+  --stage-c-ink-2: #575650;
+  --stage-c-ink-3: #85847c;
+  --stage-c-line: #e7e6e0;
+  --stage-c-line-2: #d5d3ca;
+  --stage-c-bubble: #eef2fa;
+
+  /* 舞台底纹与光学纹理 */
+  --stage-dot: rgb(21 21 19 / 0.11);
+  --stage-glow: #fcfcfb;
+  --stage-laser: rgb(190 78 40 / 0.5);
+  --sprocket-hole: #d9d7cf;
+  --clap-stripe: rgb(21 21 19 / 0.86);
+
+  /* ── 五套领域色：亮色 / 浅底 / 描边 ───────────────── */
+  --stage-acc-desk: #be4e28; /* 自媒体 · 赤陶 */
+  --stage-acc-desk-soft: #f9efea;
+  --stage-acc-desk-line: #ebc9bb;
+
+  --stage-acc-video: #0f6e84; /* 视频 · 深海青 */
+  --stage-acc-video-soft: #e8f4f7;
+  --stage-acc-video-line: #bcdae2;
+
+  --stage-acc-voice: #3264d2; /* 声音 · 钴蓝 */
+  --stage-acc-voice-soft: #edf2fc;
+  --stage-acc-voice-line: #c4d4f6;
+
+  --stage-acc-image: #6d48c7; /* 生图 · 紫罗兰 */
+  --stage-acc-image-soft: #f3eefc;
+  --stage-acc-image-line: #d6c6f3;
+
+  --stage-acc-radar: #157a61; /* 爆款雷达 · 松石绿 */
+  --stage-acc-radar-soft: #e8f5f1;
+  --stage-acc-radar-line: #bce2d8;
+
+  --stage-acc-native: var(--stage-dsh-blue);
+  --stage-acc-native-soft: var(--stage-dsh-blue-soft);
+  --stage-acc-native-line: #c3d5f9;
+
+  /* ── 语义色 ───────────────────────────────────────── */
+  --stage-ok: #1d7549;
+  --stage-ok-soft: #e7f2eb;
+  --stage-warn: #a16207;
+  --stage-warn-soft: #f8efdc;
+  --stage-bad: #c0362c;
+  --stage-bad-soft: #fae9e5;
+  --stage-anno: #c4307a;
+  --stage-anno-soft: #fcedf5;
+
+  /* ── 阴影 ─────────────────────────────────────────── */
+  --stage-sh-flat: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.06);
+  --stage-sh-lift: 0 14px 34px -28px rgb(30 30 26 / 0.45);
+  --stage-sh-pop: 0 28px 64px -32px rgb(24 24 20 / 0.42);
+  --stage-sh-glass: 0 1px 1px rgb(255 255 255 / 0.7) inset,
+    0 12px 30px -18px rgb(30 30 26 / 0.35), 0 0 0 0.5px rgb(30 30 26 / 0.09);
+
+  color-scheme: light;
+}
+
+/* ── 当前工作台 → 主色指针 ──────────────────────────── */
+:root,
+[data-wb='desk'] {
+  --stage-c-accent: var(--stage-acc-desk);
+  --stage-c-accent-soft: var(--stage-acc-desk-soft);
+  --stage-c-accent-line: var(--stage-acc-desk-line);
+}
+[data-wb='video'] {
+  --stage-c-accent: var(--stage-acc-video);
+  --stage-c-accent-soft: var(--stage-acc-video-soft);
+  --stage-c-accent-line: var(--stage-acc-video-line);
+}
+[data-wb='voice'] {
+  --stage-c-accent: var(--stage-acc-voice);
+  --stage-c-accent-soft: var(--stage-acc-voice-soft);
+  --stage-c-accent-line: var(--stage-acc-voice-line);
+}
+[data-wb='image'] {
+  --stage-c-accent: var(--stage-acc-image);
+  --stage-c-accent-soft: var(--stage-acc-image-soft);
+  --stage-c-accent-line: var(--stage-acc-image-line);
+}
+[data-wb='radar'] {
+  --stage-c-accent: var(--stage-acc-radar);
+  --stage-c-accent-soft: var(--stage-acc-radar-soft);
+  --stage-c-accent-line: var(--stage-acc-radar-line);
+}
+[data-wb='native'] {
+  --stage-c-accent: var(--stage-acc-native);
+  --stage-c-accent-soft: var(--stage-acc-native-soft);
+  --stage-c-accent-line: var(--stage-acc-native-line);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   暗色 = 光学暗房。画布压到近黑，材质留在 6%~10% 的亮度上；
+   领域色整体提亮一档（青绿/钴蓝/紫罗兰都换成高色域版本），
+   但宿主 --dsh-* 只跟随主题，不跟随工作台。
+   ══════════════════════════════════════════════════════════════════════ */
+:root[data-theme='dark'] {
+  --stage-dsh-rail: #17181b;
+  --stage-dsh-surface: #1b1d21;
+  --stage-dsh-hover: #2a2c31;
+  --stage-dsh-line: #2b2e33;
+  --stage-dsh-line-2: #3a3d43;
+  --stage-dsh-ink: #eceef1;
+  --stage-dsh-ink-2: #a9adb3;
+  --stage-dsh-ink-3: #7d828a;
+  --stage-dsh-blue: #6b93f0;
+  --stage-dsh-blue-soft: #1c2640;
+
+  --stage-c-canvas: #0b0c0e;
+  --stage-c-canvas-deep: #060708;
+  --stage-c-surface: #151619;
+  --stage-c-soft: #1e2025;
+  --stage-c-hover: #262930;
+  --stage-c-ink: #f0f0ec;
+  --stage-c-ink-2: #b3b5bc;
+  --stage-c-ink-3: #82858e;
+  --stage-c-line: #26282f;
+  --stage-c-line-2: #363943;
+  --stage-c-bubble: #1a2029;
+
+  --stage-dot: rgb(240 240 236 / 0.09);
+  --stage-glow: #151619;
+  --stage-laser: rgb(232 130 90 / 0.6);
+  --sprocket-hole: #1e2025;
+  --clap-stripe: rgb(240 240 236 / 0.8);
+
+  --stage-acc-desk: #e8825a;
+  --stage-acc-desk-soft: #2d1e18;
+  --stage-acc-desk-line: #5c382a;
+
+  --stage-acc-video: #55bdd4;
+  --stage-acc-video-soft: #142b33;
+  --stage-acc-video-line: #265460;
+
+  --stage-acc-voice: #759cf2;
+  --stage-acc-voice-soft: #1a2540;
+  --stage-acc-voice-line: #2e4167;
+
+  --stage-acc-image: #a68cf2;
+  --stage-acc-image-soft: #241d3b;
+  --stage-acc-image-line: #413469;
+
+  --stage-acc-radar: #52c4a5;
+  --stage-acc-radar-soft: #142d27;
+  --stage-acc-radar-line: #265247;
+
+  --stage-acc-native: var(--stage-dsh-blue);
+  --stage-acc-native-soft: var(--stage-dsh-blue-soft);
+  --stage-acc-native-line: #33456e;
+
+  --stage-ok: #5cc48c;
+  --stage-ok-soft: #17281f;
+  --stage-warn: #e5b24c;
+  --stage-warn-soft: #2c2411;
+  --stage-bad: #ed8278;
+  --stage-bad-soft: #331b19;
+  --stage-anno: #f07ab4;
+  --stage-anno-soft: #3a1a2b;
+
+  --stage-sh-flat: 0 0 0 0.5px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.4);
+  --stage-sh-lift: 0 16px 38px -30px rgb(0 0 0 / 0.9);
+  --stage-sh-pop: 0 30px 70px -34px rgb(0 0 0 / 0.95);
+  --stage-sh-glass: 0 1px 1px rgb(255 255 255 / 0.06) inset,
+    0 16px 36px -22px rgb(0 0 0 / 0.85), 0 0 0 0.5px rgb(255 255 255 / 0.09);
+
+  color-scheme: dark;
+}
+
+/* 暗色下 accent 指针要重新指一遍：--acc-* 变了，指针不变就会沿用旧值引用（其实 var 会重新解析，
+   这里保留一份显式声明只为可读性，不产生行为差异） */
+:root[data-theme='dark'][data-wb='desk'] {
+  --stage-c-accent: var(--stage-acc-desk);
+}
+:root[data-theme='dark'][data-wb='video'] {
+  --stage-c-accent: var(--stage-acc-video);
+}
+:root[data-theme='dark'][data-wb='voice'] {
+  --stage-c-accent: var(--stage-acc-voice);
+}
+:root[data-theme='dark'][data-wb='image'] {
+  --stage-c-accent: var(--stage-acc-image);
+}
+:root[data-theme='dark'][data-wb='radar'] {
+  --stage-c-accent: var(--stage-acc-radar);
+}

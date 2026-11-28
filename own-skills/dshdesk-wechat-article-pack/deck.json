@@ -1,0 +1,25 @@
+{
+  "version": "1.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "公众号发布包",
+    "en": "WeChat Article Pack"
+  },
+  "description": {
+    "zh": "把一篇稿子做成公众号发布包：三个标题、摘要、可直接粘贴进编辑器的排版正文、封面说明和发布前清单。只准备内容，不代为发布。",
+    "en": "Turns a draft into a WeChat Official Account package: three titles, a summary, a body formatted to paste into the editor, cover notes and a pre-publish checklist. Prepares content only; does not publish."
+  },
+  "output": [
+    "doc",
+    "text"
+  ]
+}

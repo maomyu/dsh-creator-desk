@@ -1,0 +1,27 @@
+{
+  "version": "0.1.4",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-research"
+  ],
+  "requires": [
+    "dsh-creator-desk",
+    "dsh-media-providers"
+  ],
+  "title": {
+    "zh": "小红书选题雷达",
+    "en": "Xiaohongshu Topic Radar"
+  },
+  "description": {
+    "zh": "从小红书搜索样本和用户材料寻找可执行的笔记选题，区分标题、正文和图片证据。用户说“小红书选题”“看看这个赛道发什么”“找笔记方向”时使用；不虚构封面观察、搜索量、评论需求或种草体验。",
+    "en": "Xiaohongshu Topic Radar using source-linked evidence and explicit uncertainty."
+  },
+  "output": [
+    "text"
+  ]
+}

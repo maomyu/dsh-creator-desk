@@ -1,0 +1,369 @@
+/* ══════════════════════════════════════════════════════════════════════
+   原子样式 · 光学制图舞台的材质库
+   每条都是「可叠在任何一块面上」的纯装饰层，不携带布局、不携带交互。
+   ══════════════════════════════════════════════════════════════════════ */
+
+@layer components {
+  /* ── 光学点阵底纹：舞台的母底 ───────────────────────
+     两层点阵错开 1px，形成摩尔纹前的微浮雕；中心一束柔光把注意力压到画面中央。 */
+  .studio-stage-bg {
+    position: relative;
+    background-color: var(--stage-c-canvas);
+    background-image:
+      radial-gradient(var(--stage-dot) 0.7px, transparent 0.7px),
+      radial-gradient(var(--stage-dot) 0.7px, transparent 0.7px),
+      radial-gradient(
+        130% 92% at 58% -26%,
+        var(--stage-glow) 0%,
+        transparent 62%
+      );
+    background-size:
+      14px 14px,
+      14px 14px,
+      100% 100%;
+    background-position:
+      0 0,
+      7px 7px,
+      0 0;
+  }
+  /* 加粗版：给「零状态」的空舞台用，点阵更明确 */
+  .studio-stage-bg.strong {
+    background-size:
+      11px 11px,
+      11px 11px,
+      100% 100%;
+  }
+
+  /* ── 胶片齿孔：两条竖向胶片边 ───────────────────────
+     用 repeating-linear-gradient 打孔，孔按 26px 节奏；用 mask 让边缘渐隐。 */
+  .film-sprockets {
+    position: relative;
+    isolation: isolate;
+  }
+  .film-sprockets::before,
+  .film-sprockets::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--sprocket-hole) 0 8px,
+      transparent 8px 26px
+    );
+    background-position: 0 6px;
+    background-size: 7px 26px;
+    background-repeat: repeat-y;
+    border-radius: 2px;
+    opacity: 0.9;
+    z-index: 0;
+  }
+  .film-sprockets::before {
+    left: 5px;
+  }
+  .film-sprockets::after {
+    right: 5px;
+  }
+  /* 只在横向胶片带上打孔（做版本带、胶片轨时用） */
+  .film-sprockets.horizontal::before,
+  .film-sprockets.horizontal::after {
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    width: auto;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--sprocket-hole) 0 8px,
+      transparent 8px 26px
+    );
+    background-size: 26px 7px;
+    background-repeat: repeat-x;
+  }
+  .film-sprockets.horizontal::before {
+    background-position: 6px 0;
+  }
+  .film-sprockets.horizontal::after {
+    background-position: 6px calc(100% - 7px);
+  }
+
+  /* ── 场记板斜纹：打板器上那圈黑白条 ───────────────
+     两条 45° 斜纹带夹一块留白，可当顶条、可当遮罩。 */
+  .clap-stripes {
+    position: relative;
+    background-image: repeating-linear-gradient(
+      115deg,
+      var(--clap-stripe) 0 12px,
+      transparent 12px 26px
+    );
+    background-size: 100% 100%;
+    border-block: 1px solid var(--stage-c-line-2);
+  }
+  .clap-stripes.soft {
+    opacity: 0.55;
+  }
+
+  /* ── 空镜激光线：剪辑台上那条未落片的空槽 ─────────
+     一条 1px 亮线 + 两侧渐隐光晕，用 ::after 在右端跑一个扫描点。 */
+  .gap-laser-line {
+    position: relative;
+    height: 5px;
+    border-radius: 999px;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in oklab, var(--stage-laser) 40%, transparent) 12%,
+        var(--stage-laser) 50%,
+        color-mix(in oklab, var(--stage-laser) 40%, transparent) 88%,
+        transparent 100%
+      ),
+      var(--stage-c-soft);
+    box-shadow: 0 0 14px -2px var(--stage-laser);
+    overflow: hidden;
+  }
+  .gap-laser-line::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 46px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.95),
+      transparent
+    );
+    animation: laser-scan 2.6s var(--stage-ease-stage) infinite;
+    mix-blend-mode: screen;
+  }
+  /* 静止态：给"已落片"的位置用，只留一条冷线 */
+  .gap-laser-line.settled::after {
+    animation: none;
+    opacity: 0;
+  }
+  .gap-laser-line.settled {
+    box-shadow: none;
+    opacity: 0.5;
+  }
+
+  /* ── 快门闪光：按下快门 / 定格时那一瞬 ─────────────
+     白色径向铺满再一秒内收掉，配一次 1.02 的轻微推近。 */
+  .animate-shutter-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+    background: radial-gradient(
+      circle at var(--flash-x, 50%) var(--flash-y, 50%),
+      rgb(255 255 255 / 0.96) 0%,
+      rgb(255 255 255 / 0.62) 26%,
+      rgb(255 255 255 / 0) 64%
+    );
+    animation: shutter-flash 620ms var(--stage-ease-out-expo) both;
+  }
+
+  /* ── 背景脉冲：活体零状态的呼吸灯 ─────────────────
+     不是闪烁，是 4.2s 的明暗呼吸，避免抢注意力。 */
+  .bg-pulse {
+    animation: stage-pulse 4.2s ease-in-out infinite;
+  }
+  .bg-pulse.fast {
+    animation-duration: 2.4s;
+  }
+  /* 一圈向外扩散的同心波，用在零状态中心与录音红灯 */
+  .pulse-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid var(--stage-c-accent);
+    opacity: 0;
+    animation: ring-expand 3.2s var(--stage-ease-out-expo) infinite;
+    pointer-events: none;
+  }
+  .pulse-ring.delay-1 {
+    animation-delay: 1.05s;
+  }
+  .pulse-ring.delay-2 {
+    animation-delay: 2.1s;
+  }
+
+  /* ── 玻璃：悬浮分段坞与胶囊的材料 ─────────────────── */
+  .glass {
+    background: color-mix(in oklab, var(--stage-c-surface) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: var(--stage-sh-glass);
+  }
+  [data-theme='dark'] .glass {
+    background: color-mix(in oklab, var(--stage-c-surface) 72%, transparent);
+  }
+
+  /* ── 空状态里的两颗按钮 ───────────────────────────── */
+  .btn-instrument {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    line-height: 1;
+    background: var(--stage-c-accent);
+    color: #fff;
+    box-shadow: 0 6px 16px -10px color-mix(in oklab, var(--stage-c-accent) 70%, transparent);
+    transition: filter var(--stage-dur-quick), transform var(--stage-dur-quick);
+  }
+  .btn-instrument:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+  [data-theme='dark'] .btn-instrument {
+    color: #0b0c0e;
+  }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    line-height: 1;
+    border: 1px solid var(--stage-c-line-2);
+    background: var(--stage-c-surface);
+    color: var(--stage-c-ink-2);
+    transition: background var(--stage-dur-quick), color var(--stage-dur-quick), border-color var(--stage-dur-quick);
+  }
+  .btn-ghost:hover {
+    background: var(--stage-c-soft);
+    color: var(--stage-c-ink);
+    border-color: var(--stage-c-line-2);
+  }
+
+  /* ── 仪器面板：五大仪器的共同底盘 ─────────────────── */
+  .instrument-panel {
+    border-radius: 16px;
+    border: 1px solid var(--stage-c-line);
+    background: var(--stage-c-surface);
+    box-shadow: var(--stage-sh-lift);
+  }
+  /* 面板顶部的仪表铭牌条 */
+  .instrument-plate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--stage-c-line);
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--stage-c-ink-3);
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--stage-c-soft) 70%, transparent),
+      transparent
+    );
+  }
+
+  /* ── 刻线：旋钮/滚轮边缘的细密刻度 ───────────────── */
+  .knurl {
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--stage-c-line-2) 0 1px,
+      transparent 1px 5px
+    );
+  }
+
+  /* ── 数字仪器字：时间码、页码、价格 ───────────────── */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+  .tc {
+    font-family: var(--stage-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   关键帧
+   ══════════════════════════════════════════════════════════════════════ */
+@keyframes laser-scan {
+  0% {
+    left: -46px;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes shutter-flash {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes stage-pulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ring-expand {
+  0% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 尊重系统「减少动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  .animate-shutter-flash,
+  .bg-pulse,
+  .pulse-ring,
+  .gap-laser-line::after {
+    animation: none !important;
+  }
+}

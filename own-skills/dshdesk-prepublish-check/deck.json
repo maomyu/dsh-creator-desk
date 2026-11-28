@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "发布前自检",
+    "en": "Pre-Publish Check"
+  },
+  "description": {
+    "zh": "发布前把稿子过一遍：事实、承诺、违规用语、表达。给出能不能发的结论，列出必须改、建议改和需要你核实的事实。",
+    "en": "Checks a draft before it goes out: facts, kept promises, risky wording, clarity and posting details. Gives a go / fix / hold verdict with must-fix, should-fix and facts for you to verify."
+  },
+  "output": [
+    "text"
+  ],
+  "verifiedAt": "2026-11-14"
+}

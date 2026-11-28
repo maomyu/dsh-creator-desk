@@ -1,0 +1,26 @@
+{
+  "version": "0.1.3",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "复刻素材",
+    "en": "Remake Material"
+  },
+  "description": {
+    "zh": "把画面、旁白、伴奏按角色放进复刻项目；别的插件做好的文件按路径直接放。",
+    "en": "Puts pictures, narration and backing track into a remake by role; files other plugins made go in by path."
+  },
+  "output": [
+    "text"
+  ]
+}

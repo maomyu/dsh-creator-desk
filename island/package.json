@@ -1,0 +1,16 @@
+{
+  "name": "dsh-creator-desk-island",
+  "private": true,
+  "type": "module",
+  "description": "自媒体工作台画布里的 HeroUI v3 隔离岛：自带 React 19 + Tailwind v4，挂在 Shadow DOM 里，不影响 DSH 宿主（React 18）。由上一级 scripts/build.mjs 构建。",
+  "devDependencies": {
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/oxide": "^4.3.5",
+    "esbuild": "^0.25.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "version": "0.1.5",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-research"
+  ],
+  "requires": [
+    "dsh-creator-desk",
+    "dsh-media-providers"
+  ],
+  "title": {
+    "zh": "爆款拆解",
+    "en": "Content Breakdown"
+  },
+  "description": {
+    "zh": "对单条有出处的内容做证据分层的结构拆解和原创改编提案。用户说“拆解这条内容”“分析它为什么有效”“这个爆款怎么学”时使用；先确认是否真正拥有视频、逐字稿、图片或全文，只凭标题时降级为初筛。",
+    "en": "Content Breakdown using source-linked evidence and explicit uncertainty."
+  },
+  "output": [
+    "text"
+  ]
+}

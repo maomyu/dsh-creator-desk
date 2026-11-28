@@ -1,0 +1,17 @@
+{
+  "key": "enamel-badge",
+  "generatedSource": "generated-image.png",
+  "file": "shared/rasters/enamel-badge-atlas.png",
+  "sha256": "c7534278bb3e27e596ac174118b05b2a7fbafaa04da9483e3d2002bcc8d44afb",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGBA",
+  "prompt": "Use case: stylized-concept. Asset: original square 2 by 2 atlas of four separate modern vitreous enamel pin-like badges on a true transparent background. Top-left badge silhouette is a simple shopping tote bag, top-right two overlapping generic blank coin circles, bottom-left a shield with one clear checkmark, bottom-right a compact heavy weight with circular hole. Each item is a small physical metal-backed object with a narrow raised warm brass outer rim, a few precisely fitted internal metal divisions, visibly glossy colored enamel pools with subtle meniscus inside the cells. Palette muted coral, deep teal, ivory, warm ochre; restrained sidewall thickness and small clean reflections from an upper-left softbox. Nearly front-facing slight three-quarter view enough to see metal thickness without distorting symbols. Every cell is contained by metal, no floating paint or broken ribs. These are SOLID opaque colored enamel objects, not transparent stained glass windows, not white porcelain plates, not flat vector icons or 3D plastic toys. Four objects are completely independent, no contact with one another, each fits comfortably inside its own quadrant. A wide empty transparent center cross of at least 12 percent canvas width and wide outer transparent margin prevent any clipping. No lettering, numbers, currency marks, logos, signatures, paper cards, hands, people, watermarks, backdrop or extra objects. Original modern concept objects, no reference to actual medals, institutions or historic artifacts.",
+  "generatedWith": "built-in image_gen",
+  "pixelsUnmodified": true,
+  "actualImageViewed": true,
+  "status": "candidate-material-only-not-a-video",
+  "scope": "Four complete original generated material objects, no real artifact or actual event claim; no batch08 case implemented yet"
+}

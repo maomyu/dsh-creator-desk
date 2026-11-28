@@ -1,0 +1,330 @@
+/* Workbench tokens and geometry from 工作台外壳原型.html. */
+[data-wb-accent]{--canvas:#e6e8eb;--bg:#fff;--surface:#fff;--rail:#f9fafb;--soft:#f3f4f5;--hover:#eceef0;--ink:#0f1115;--ink2:#61666b;--ink3:#81858c;--line:#e8e9eb;--line2:#d9dbde;
+--dsh:#4176e6;--dsh-off:#a9c1f4;--dsh-soft:#edf3fe;
+--ok:#2b7550;--ok-soft:#e6f2ea;--warn:#95600f;--warn-soft:#fbf1dd;--bad:#b0372a;--bad-soft:#fbe8e4;
+--anno:#c4307a;--anno-soft:#fcedf5;
+--c-desk:#b4532a;--c-desk-soft:#f7ede8;--c-desk-line:#e9c4b0;
+--c-video:#1d2026;--c-video-soft:#eceef1;--c-video-line:#c9cdd3;
+--c-voice:#5b4bd6;--c-voice-soft:#efedfc;--c-voice-line:#cfc9f5;
+--c-image:#c0365e;--c-image-soft:#fbeaf0;--c-image-line:#f0bfd0;
+--c-radar:#0e7c66;--c-radar-soft:#e3f3ef;--c-radar-line:#b3dccf;
+--sh1:0 0 0 .5px rgb(0 0 0/.1),0 1px 2px rgb(0 0 0/.07);--sh2:0 14px 36px -18px rgb(15 17 21/.3);--ease:cubic-bezier(.2,.8,.2,1);
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--serif:"Songti SC","STSong","Noto Serif SC",serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root[data-theme="dark"] [data-wb-accent]{--canvas:#08090a;--bg:#141518;--surface:#1b1d21;--rail:#17181b;--soft:#222428;--hover:#2a2c31;--ink:#eceef1;--ink2:#a9adb3;--ink3:#7d828a;--line:#2b2e33;--line2:#3a3d43;--dsh:#6b93f0;--dsh-off:#33467a;--dsh-soft:#1f2a44;--ok:#7dd0a4;--ok-soft:#183026;--warn:#e7b35c;--warn-soft:#352812;--bad:#f1897c;--bad-soft:#3b1f1b;--anno:#f07ab4;--anno-soft:#3a1a2b;
+--c-desk:#ee8b5e;--c-desk-soft:#35241c;--c-desk-line:#6a3e29;--c-video:#e4e6ea;--c-video-soft:#26282d;--c-video-line:#4a4e56;--c-voice:#a397f5;--c-voice-soft:#262140;--c-voice-line:#4b4290;--c-image:#f07fa0;--c-image-soft:#3a1d27;--c-image-line:#7a3249;--c-radar:#5fcfb2;--c-radar-soft:#13302a;--c-radar-line:#2b6a5b;--sh1:0 0 0 .5px rgb(255 255 255/.08),0 1px 2px rgb(0 0 0/.4);--sh2:0 14px 36px -18px rgb(0 0 0/.7);color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) [data-wb-accent]{--canvas:#08090a;--bg:#141518;--surface:#1b1d21;--rail:#17181b;--soft:#222428;--hover:#2a2c31;--ink:#eceef1;--ink2:#a9adb3;--ink3:#7d828a;--line:#2b2e33;--line2:#3a3d43;--dsh:#6b93f0;--dsh-off:#33467a;--dsh-soft:#1f2a44;--ok:#7dd0a4;--ok-soft:#183026;--warn:#e7b35c;--warn-soft:#352812;--bad:#f1897c;--bad-soft:#3b1f1b;--anno:#f07ab4;--anno-soft:#3a1a2b;
+--c-desk:#ee8b5e;--c-desk-soft:#35241c;--c-desk-line:#6a3e29;--c-video:#e4e6ea;--c-video-soft:#26282d;--c-video-line:#4a4e56;--c-voice:#a397f5;--c-voice-soft:#262140;--c-voice-line:#4b4290;--c-image:#f07fa0;--c-image-soft:#3a1d27;--c-image-line:#7a3249;--c-radar:#5fcfb2;--c-radar-soft:#13302a;--c-radar-line:#2b6a5b;--sh1:0 0 0 .5px rgb(255 255 255/.08),0 1px 2px rgb(0 0 0/.4);--sh2:0 14px 36px -18px rgb(0 0 0/.7);color-scheme:dark}}
+
+.wb-result-tabs{display:flex;align-items:flex-end;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--rail)}
+.wb-result-tab{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:9px 9px 0 0;font-size:13px;color:var(--ink2);white-space:nowrap;position:relative}
+.wb-result-tab[aria-selected="true"]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line);clip-path:inset(-1px -1px 0 -1px)}
+.wb-result-tab .wb-mark{width:16px;height:16px;border-radius:5px}
+.wb-player{aspect-ratio:9/16;border-radius:14px;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;box-shadow:var(--sh1)}
+.wb-player .wb-player-tag{position:absolute;top:10px;left:10px;font-size:11px;background:rgb(0 0 0/.45);padding:2px 8px;border-radius:99px;backdrop-filter:blur(6px)}
+.wb-player .wb-player-caption{font-size:15px;font-weight:700;text-shadow:0 1px 6px rgb(0 0 0/.6);line-height:1.35}
+.wb-player .wb-player-progress{height:3px;background:rgb(255 255 255/.3);border-radius:2px;margin-top:10px}
+.wb-player .wb-player-play{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:rgb(0 0 0/.4);display:grid;place-items:center;backdrop-filter:blur(6px)}
+.wb-ideas{display:flex;flex-wrap:wrap;gap:6px}
+.wb-ideas button{font-size:12.5px;padding:5px 11px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.wb-ideas button:hover{box-shadow:inset 0 0 0 1px var(--ac-line);color:var(--ink)}
+.wb-welcome{display:grid;align-content:center;justify-items:start;gap:10px;height:100%;padding:0 6px;color:var(--ink2)}
+.wb-welcome h2{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1.35}
+.wb-welcome p{font-size:13.5px;max-width:420px}
+.wb-welcome .wb-ideas{margin-top:6px}
+[data-wb-shell] {
+  font:14px/1.6 var(--sans);
+  color:var(--ink);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+[data-wb-accent] {
+  --wb-bg:var(--bg);
+  --wb-ink:var(--ink);
+  --wb-hover:var(--hover);
+  --wb-muted:var(--ink3);
+  --ac:var(--wb-ac);
+  --ac-soft:var(--wb-soft);
+  --ac-line:var(--wb-line);
+}
+[data-wb-shell] *, .wb-header *, .wb-result-tabs * {box-sizing:border-box}
+header[data-window-drag]:has(.wb-header) {height:52px;min-height:52px;border-bottom:1px solid var(--line,#e8e9eb)}
+.wb-header {font:14px/1.6 var(--sans);padding-inline:20px 14px}
+.wb-header .wb-brand {padding:0}
+.wb-header .wb-brand b {font-weight:600}
+.wb-header .wb-object {padding:0 10px;gap:6px;height:30px}
+.wb-header .wb-status {padding:2px 8px}
+.wb-header .wb-menu {min-width:280px;max-width:none;border:0;box-shadow:var(--sh1),var(--sh2);background:var(--surface)}
+.wb-header .wb-menu button {font-size:13.5px}
+.wb-result-tabs {height:42px;flex:none}
+.wb-result-tab {border:0;background:none;text-decoration:none;font-family:inherit;cursor:pointer}
+.wb-result-pin {opacity:.45;display:flex}
+.wb-result-tab [data-wb-accent] svg,.wb-welcome [data-wb-accent] svg {width:11px;height:11px}
+.wb-result-pane {min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.wb-player {background:linear-gradient(180deg,#30404f 0%,#7f6a55 60%,#2a2320 100%);isolation:isolate}
+.wb-player[data-empty] {background:linear-gradient(160deg,#2b2b2b,#6b6b6b);opacity:.35}
+.wb-player video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1;cursor:pointer}
+.wb-player > :is(.wb-player-caption,.wb-player-progress) {position:relative}
+.wb-player-tag {pointer-events:none}
+.wb-player-caption {pointer-events:none;white-space:pre-line;align-self:start}
+.wb-player-play {color:white;border:0;cursor:pointer}
+.wb-player-progress {background:linear-gradient(to right,#fff var(--wb-played),#fff5 var(--wb-played));flex:none}
+.wb-player-progress input {opacity:0;cursor:pointer;width:100%;height:21px;position:absolute;left:0;top:-9px;margin:0}
+.wb-player-progress:focus-within {outline:2px solid white;outline-offset:3px}
+.wb-player-chapters i {position:absolute;width:2px;height:3px;background:var(--bg)}
+.wb-player-state {position:absolute;bottom:26px;left:12px;right:12px;font-size:12px}
+.wb-player:fullscreen {aspect-ratio:auto;border-radius:0;background:#000;max-width:none}
+.wb-player:fullscreen video {object-fit:contain}
+.wb-screening {margin-top:8px;font-size:12.5px;color:var(--ink2)}
+.wb-screening button,.wb-screening a {font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wb-screening > div {display:flex;gap:12px}
+.wb-screening summary {cursor:pointer;margin-top:6px}
+.wb-screening ol {list-style:none;padding:0;margin:0}
+.wb-screening li button {width:100%;text-align:start;padding:4px;border-radius:6px}
+.wb-screening li button:is(:hover,[aria-current]) {background:var(--soft)}
+.wb-screening time {margin-inline-end:8px;color:var(--ink3);font:11px var(--mono)}
+.wb-welcome {width:100%;height:auto;margin:auto 0;box-sizing:border-box;padding:0 6px}
+.wb-welcome h2,.wb-welcome p {margin:0}
+.wb-welcome > div:first-child {display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin-bottom:-8px}
+.wb-welcome > div:first-child .wb-mark {width:16px;height:16px;border-radius:5px}
+.wb-ideas button {border:0;background:transparent;cursor:pointer;font-family:inherit}
+[data-wb-shell] [data-composer-card] {border:0;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 4px 14px -6px rgb(15 17 21/.12)}
+[data-wb-shell] [data-composer-card]:focus-within {outline:none;box-shadow:0 0 0 1px var(--ac-line),0 0 0 4px var(--ac-soft)}
+[data-wb-shell] .wb-composer-label {font-size:12.5px;line-height:20px;gap:7px}
+.wb-composer-label b {font-weight:600;color:var(--ink)}
+[data-wb-shell] .wb-receipt {background:var(--surface);border:0;box-shadow:0 0 0 1px var(--line);transition:box-shadow .15s,transform .15s var(--ease)}
+[data-wb-shell] button.wb-receipt:is(:hover,:focus-visible) {box-shadow:0 0 0 1px var(--ac-line),var(--sh2)}
+.wb-receipt b {font-weight:600}
+.wb-receipt-summary {color:var(--ink2)}
+.wb-receipt-by {display:flex;align-items:center;gap:6px;border-color:var(--line2)}
+.wb-receipt-by .wb-mark {width:16px;height:16px;border-radius:5px}
+.wb-receipt-go {display:flex;align-items:center;gap:2px}
+.wb-background {background:var(--soft);font-size:13px;padding:8px 12px;gap:10px}
+.wb-background progress {height:4px;min-width:60px}
+.wb-background-dot {animation:wb-pulse 1.4s ease-in-out infinite}
+@keyframes wb-pulse {50%{opacity:.25}}
+[data-wb-highlight] {outline:0;animation:wb-flash 1.4s var(--ease)}
+@keyframes wb-flash {0%,40%{box-shadow:0 0 0 3px var(--ac-line);background:var(--ac-soft)}100%{box-shadow:0 0 0 0 transparent}}
+[data-wb-shell] [data-question-key] > section {border:0;border-radius:14px;box-shadow:0 0 0 1px var(--ac-line),0 6px 20px -12px rgb(15 17 21/.25);padding:12px;background:var(--surface)}
+[data-wb-shell] [data-question-key] [data-option-row] {border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);padding:8px 10px}
+/* 5a 第 1 项：原生过程（正在思考 / 正在调用 · 已完成 · 用时）照常显示，只藏底部用量统计。 */
+[data-wb-shell] [data-composer-stat] {display:none!important}
+@media(prefers-reduced-motion:reduce){.wb-background-dot{animation:none}}
+
+/* 宿主的侧栏宽度、收起、拖动都归宿主管。这里以前把栅格钉成 260px，结果
+   把左侧栏「收起」按坏了：宿主以为收起了、把原生的侧栏图标挪过来，侧栏却还占着
+   260px 盖在上面。自己的舞台只在宿主留出的格子里排，不碰它的列宽。 */
+header[data-window-drag]:has(.wb-header) {padding:0 14px 0 20px}
+.wb-header {padding:0}
+[data-wb-shell] [data-composer-card] {padding-top:10px}
+[data-wb-shell] .wb-composer-label {margin:0 14px}
+[data-wb-shell] [data-composer-input] {min-height:34px;font-size:14px}
+[data-wb-shell] [data-composer-placeholder]::after {color:var(--ink3);font-size:14px}
+[data-wb-shell] [data-chat-flow-kind="user"] [data-message-bubble] {background:var(--ac-soft);color:var(--ink);border-radius:20px;padding:10px 16px;font:14px/22px var(--sans)}
+[data-wb-shell][data-wb-accent=video] [data-chat-flow-kind="user"] [data-message-bubble] {background:var(--ac);color:var(--bg)}
+[data-wb-shell]:has(.wb-welcome) .wb-welcome {padding-inline:32px}
+header[data-window-drag]:has(.wb-header) {gap:10px;font:14px/1.6 var(--sans)}
+header[data-window-drag]:has(.wb-header) [data-slot="conversation.header.leading"] {flex:1;min-width:0}
+[data-wb-shell] [data-composer-card] {line-height:22.4px;gap:6px}
+[data-wb-shell] [data-composer-input] {height:auto;line-height:22.4px}
+.wb-player-caption {align-self:stretch}
+.wb-player {font:14px/1.6 var(--sans)}
+[data-wb-shell] [data-question-key] > section {display:grid;gap:8px}
+[data-wb-shell] :is([data-step-process],[data-step-process-body],[data-chat-flow-kind="tool-call"])[hidden="until-found"]:has(.wb-background){content-visibility:visible!important}
+[data-wb-shell] [data-question-key] [data-question-scroll] {padding:0;display:grid;gap:8px}
+[data-wb-shell] [data-question-key] [role=radiogroup] {display:grid;gap:8px}
+[data-wb-shell] [data-question-key] :is(h2,[data-option-description]) {display:block;line-clamp:none;-webkit-line-clamp:unset;white-space:normal}
+[data-wb-shell] [data-question-key] h2 {font:600 14px/1.6 var(--sans);margin:0}
+[data-wb-shell] [data-question-key] [data-question-scroll] > div:first-child > button {display:none}
+[data-wb-shell] [data-question-key] [data-option-row] [role=radio] {font:600 13.5px/1.6 var(--sans)}
+[data-wb-shell] [data-question-key] [data-option-row] [data-option-description] {font:400 12px/1.6 var(--sans);color:var(--ink2)}
+[data-wb-shell] [data-question-key] [data-option-row]:first-child [role=radio]>span:first-child {background:var(--ac);color:var(--bg);border-radius:6px}
+[data-wb-shell] [data-question-key] [data-option-row]>button[aria-label=展开] {display:none}
+[data-wb-shell] [data-question-key] > section > footer {font-size:12px}
+.wb-player {width:100%}
+[data-wb-shell] [data-chat-flow-kind="tool-call"]:has([data-tool="ask_user_question"]):not(:has([data-question-key])) {display:none}
+.wb-player-controls {position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.wb-player-controls > :is(button,a) {width:26px;height:26px;border:0;border-radius:7px;background:rgb(0 0 0/.45);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);cursor:pointer}
+.wb-player-segments {display:flex;gap:2px;height:3px;margin-top:10px;background:none;position:relative}
+.wb-player-segments i {display:block;min-width:0;height:3px;border-radius:2px;background:rgb(255 255 255/.35)}
+.wb-player-segments i[data-current] {background:#fff}
+.wb-chapters {list-style:none;display:grid;gap:1px;padding:0;margin:10px 0 0}
+.wb-chapters button {display:grid;grid-template-columns:36px 1fr;gap:6px;width:100%;font:inherit;font-size:12.5px;line-height:1.5;padding:4px 6px;border:0;border-radius:7px;color:var(--ink2);background:none;text-align:start;cursor:pointer}
+.wb-chapters button:hover,.wb-chapters button[aria-current] {background:var(--soft)}
+.wb-chapters button[aria-current] {color:var(--ink);font-weight:600}
+.wb-chapters time {font:11px/1.5 var(--mono);color:var(--ink3);padding-top:1px}
+.wb-player ~ .wb-screening-keys {font:10.5px/1.5 var(--mono);color:var(--ink3);margin:8px 0 0}
+header[data-window-drag]:has(.wb-header) {font-size:14px;line-height:22.4px}
+[data-wb-shell] :has(> [data-composer-card]) {box-sizing:border-box;--dsh-composer-card-max-width:100%;padding-inline:20px}
+[data-wb-shell] [data-composer-card] {box-sizing:border-box;padding:10px 14px;gap:6px}
+[data-wb-shell] [data-composer-card] :is([data-composer-input],[data-composer-placeholder]) {padding-inline:0}
+[data-wb-shell] .wb-composer-label {margin:0}
+[data-wb-shell] [data-composer-card]:focus-within:not(:has([data-composer-input]:focus)) {
+  box-shadow:0 0 0 1px var(--line),0 4px 14px -6px rgb(15 17 21/.12);
+}
+[data-wb-shell] [data-composer-card]:not(:focus-within) {box-shadow:0 0 0 1px var(--line),0 4px 14px -6px rgb(15 17 21/.12)}
+[data-wb-shell] > :is(.md-native-chat,.vw-chat) {border:0!important}
+/* 两栏之间那道分割线：不是画上去的一条线，是真能拖的抓手（src/shell/pane-split.jsx）。
+   5px 宽的命中区、正中一条 1px 的线，压在两栏之上，谁也不会把它盖住。 */
+[data-wb-shell] {--md-pane-gap:5px}
+[data-wb-shell] > .md-pane-divider {
+  position:relative;
+  flex:0 0 var(--md-pane-gap);
+  align-self:stretch;
+  z-index:6;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:col-resize;
+  touch-action:none;
+}
+[data-wb-shell] > .md-pane-divider::before {
+  content:"";
+  position:absolute;
+  inset-block:0;
+  inset-inline-start:50%;
+  width:1px;
+  margin-inline-start:-0.5px;
+  background:var(--line);
+}
+[data-wb-shell] > .md-pane-divider:is(:hover,[data-moving],:focus-visible)::before {background:var(--ac)}
+[data-wb-shell] > .md-pane-divider:focus-visible {outline:1px solid var(--ac);outline-offset:-1px}
+[data-wb-shell]:has(> .md-pane-divider[data-moving]) {cursor:col-resize;user-select:none}
+.vw-sheet {border-inline-start:0!important}
+.md-result-muted.vw-fold {font-size:12.5px;color:var(--ink3);margin:0}
+.wb-result-pane > .md-tabpage {flex:1;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.md-tabscroll {box-sizing:border-box;padding:20px 24px 28px;height:calc(100% - 42px);max-height:calc(100% - 42px);flex:none}
+[data-wb-shell] [data-chat-flow-kind="tool-call"]:has(.wb-receipt,.wb-background,.wb-ask-answered,.wb-bg-done) {display:block!important;content-visibility:visible!important}
+[data-wb-shell] [data-tool="ask_user_question"] {display:none!important}
+[data-wb-shell] [data-wb-chat-scroll]::-webkit-scrollbar {display:none!important}
+[data-wb-shell] > :is(.md-native-chat,.vw-chat) {container-type:inline-size}
+[data-wb-shell] [data-composer-card] {width:calc(100cqw - 40px);max-width:calc(100cqw - 40px)}
+[data-wb-shell] :is(.wb-receipt,[data-question-key] > section) {width:100%!important;max-width:466.75px!important;min-width:0!important}
+[data-wb-shell]:has(.md-week-home) [data-chat-flow-kind="user"] {display:none!important}
+@media (prefers-color-scheme:dark) {
+  header[data-window-drag]:has(.wb-header) {color:rgb(236,238,241)!important}
+}
+
+
+/* Native chat chrome the prototype never shows: message actions, per-message time/copy, composer stats. */
+[data-wb-shell] [data-chat-flow-kind="turn-tail"],
+[data-wb-shell] [data-chat-flow-kind="user"] [data-clock="start"],
+[data-wb-shell] [data-composer-dock],
+[data-wb-shell] [data-chat-flow-kind="question-reply"] {display:none!important}
+
+/* Background step row above its receipt (prototype .bg.done). */
+[data-wb-shell] .wb-bg-done {display:flex;align-items:center;gap:8px;padding:0 2px;margin:0 0 -2px;color:var(--ink3);font-size:13px;line-height:20px}
+[data-wb-shell] .wb-bg-done .wb-bg-dot {width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+[data-wb-shell] .wb-bg-done .wb-bg-lbl {white-space:nowrap}
+
+/* Answered question card (prototype .ask.answered). */
+[data-wb-shell] .wb-ask-answered {box-sizing:border-box;display:grid;gap:8px;width:100%;max-width:466.75px;min-width:0;padding:12px;border-radius:14px;background:transparent;box-shadow:0 0 0 1px var(--line)}
+[data-wb-shell] .wb-ask-answered .wb-ask-price {display:flex;gap:8px;flex-wrap:wrap;font-size:12px}
+[data-wb-shell] .wb-ask-answered .wb-ask-price span {padding:2px 8px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+[data-wb-shell] .wb-ask-answered .wb-ask-price span + span {background:var(--soft);color:var(--ink2)}
+[data-wb-shell] .wb-ask-answered .wb-ask-q {font-size:14px;font-weight:600;line-height:22.4px}
+[data-wb-shell] .wb-ask-answered .wb-ask-chose {font-size:13px;line-height:20.8px;color:var(--ink2)}
+
+
+/* Agent label above the first reply after each user message (prototype .agent). */
+[data-wb-shell] .wb-agent-label {display:flex;align-items:center;gap:6px;font-size:12px;line-height:19.2px;color:var(--ink3);margin:2px 0 -2px}
+[data-wb-shell] .wb-mark.wb-agent-mark {width:16px;height:16px;border-radius:5px;background:var(--ac);color:var(--bg)}
+[data-wb-shell] .wb-ask-answered .wb-ask-q {display:flex;align-items:flex-start;gap:8px}
+[data-wb-shell] .wb-mark.wb-ask-mark {width:18px;height:18px;border-radius:6px;background:var(--ac);color:var(--bg);margin-top:2px}
+[data-wb-shell] .wb-ask-hint {font-size:12px;line-height:19.2px;color:var(--ink2)}
+
+/* 4d：对话各项之间按原型 .msgs 的 14px 间距；Agent 标签和下面一段话之间 6px。 */
+[data-wb-shell] .wb-agent-label {margin:14px 0 0!important}
+[data-wb-shell] .wb-agent-label + [data-chat-flow-kind="assistant-step"] {margin-top:6px!important}
+[data-wb-shell] :is(.wb-bg-done,.wb-receipt,.wb-ask-answered) {margin:14px 0 0!important}
+[data-wb-shell] .wb-bg-done {line-height:20.8px}
+/* 宿主把收起的过程区限高 400px；里面放的是工作台回执时要整段展开，否则后面的行会压上来。 */
+[data-wb-shell] [data-step-process-body]:has(.wb-bg-done,.wb-receipt,.wb-ask-answered) {max-height:none!important;height:auto!important;overflow:visible!important}
+/* 4d：提问卡标题前加工作台标记；选项名和说明上下两行，编号 20px（原型 .ask .opt）。 */
+[data-wb-shell] [data-question-key] h2 {display:flex!important;align-items:flex-start;gap:8px;padding:0}
+[data-wb-shell] [data-question-key] h2 > .wb-mark.wb-ask-mark {width:18px;height:18px;border-radius:6px;background:var(--ac);color:var(--bg);margin-top:2px}
+[data-wb-shell] [data-question-key] [data-option-row] [role=radio] {display:grid!important;grid-template-columns:20px minmax(0,1fr);gap:0 8px;align-items:start;padding:0!important;width:100%;text-align:left;min-height:0}
+[data-wb-shell] [data-question-key] [data-option-row] [role=radio] > span:first-child {width:20px;height:20px;margin-top:1px;font:400 11px/17.6px var(--sans)}
+[data-wb-shell] [data-question-key] [data-option-row] [role=radio] > span:last-child {display:grid;min-width:0}
+[data-wb-shell] [data-question-key] [data-option-row] [data-option-line] > span {font:600 13.5px/21.6px var(--sans)}
+[data-wb-shell] [data-question-key] [data-option-row] [data-option-description] {padding:0;margin:0}
+[data-wb-shell] :is([data-step-process],[data-chat-flow-kind="tool-call"]):has(.wb-bg-done,.wb-receipt,.wb-ask-answered) {margin-top:0!important}
+[data-wb-shell] [data-chat-flow-kind="assistant-step"] {margin-top:14px!important}
+[data-wb-shell] .wb-agent-label + [data-chat-flow-kind="assistant-step"] {margin-top:6px!important}
+/* 除第一项外的选项编号：原型 .ask .opt .k 的浅底灰字。 */
+[data-wb-shell] [data-question-key] [data-option-row]:not(:first-child) [role=radio] > span:first-child {background:var(--soft);color:var(--ink2)}
+
+/* 第一项（例如本周开场时上面没有可见的用户消息）不加 14px 上间距；输入框底部和原型一样留 16px。 */
+[data-wb-shell] .wb-agent-label[data-wb-lead] {margin-top:0!important}
+/* 原型 .msgs 上内边距 22px；宿主滚动区是 16px，第一项再往下 6px。 */
+[data-wb-shell] [data-chat-flow] {padding-top:6px}
+/* 原型 .msgs 下内边距 12px；宿主滚动区（[data-chat-flow] 的父层）下边是 16px。 */
+[data-wb-shell] [data-chat-following-tail] > :has(> [data-chat-flow]) {padding-bottom:12px!important}
+[data-wb-shell] [data-composer-seat] [data-slot="conversation.composer.bar"] > :has(> [data-composer-card]) {padding-bottom:16px!important;padding-top:8px!important}
+/* 宿主对话滚动区右侧留了滚动条槽和 2px 外边距，过程区内容又加了 6px 上内边距；原型 .msgs 两侧都是 26px、各项之间只有 14px。 */
+[data-wb-shell] [data-conversation-scroll] {scrollbar-gutter:auto!important;margin-right:0!important;scrollbar-width:none}
+[data-wb-shell] [data-conversation-scroll]::-webkit-scrollbar {display:none}
+[data-wb-shell] [data-step-process-body] > * {padding-top:0!important}
+/* 空态欢迎块：原型 .empty 在 .msgs（上 22px、下 12px）里居中。 */
+[data-wb-shell]:has(.wb-welcome) .wb-welcome {margin-block:auto!important;padding-block:22px 12px!important;box-sizing:border-box}
+/* 空态时宿主把输入框栈按卡片最大宽度居中，欢迎块因此往里缩 4px；在工作台里占满对话栏。 */
+[data-wb-shell] [data-chain-overlay-fallback="conversation.composer"] > div {width:100%!important}
+[data-wb-shell] .wb-welcome h2 {margin:0!important}
+/* 4d：输入框内部按原型 .cbox：输入区高 44px、无上内边距；底行 32px 高、+ 28px 圆形内描边、模型名 13px、发送 32px 圆形主色。只用 data-* 和图标的 data-icon 定位。 */
+[data-wb-shell] [data-composer-card] [data-input-scroll] {margin:0!important;width:100%}
+[data-wb-shell] [data-composer-card] [data-composer-input] {min-height:44px!important;padding:0!important}
+[data-wb-shell] [data-composer-card] [data-composer-placeholder] {left:0!important;top:0!important;width:100%!important}
+[data-wb-shell] [data-composer-card] > div:has(> div > button > svg[data-icon="dsw-icon-plus-outline-medium"]) {padding:0!important;gap:8px!important;height:32px;align-items:center}
+[data-wb-shell] [data-composer-card] > div:has(> div > button > svg[data-icon="dsw-icon-plus-outline-medium"]) > div:last-child {gap:0!important;margin-left:auto!important;align-items:center;height:32px}
+[data-wb-shell] [data-composer-card] button:has(> svg[data-icon="dsw-icon-plus-outline-medium"]) {width:28px!important;height:28px!important;padding:0!important;border-radius:50%!important;background:transparent!important;box-shadow:inset 0 0 0 1px var(--line2)!important;color:var(--ink2)!important}
+[data-wb-shell] [data-composer-card] button:has(> svg[data-icon="dsw-icon-chevron-down-outline-regular"]) {height:20.8px!important;padding:0!important;gap:4px!important;font-size:13px!important;line-height:20.8px!important;background:transparent!important}
+[data-wb-shell] [data-composer-card] > div:has(> div > button > svg[data-icon="dsw-icon-plus-outline-medium"]) > div:last-child > button:last-child {width:32px!important;height:32px!important;padding:0!important;margin-left:14px!important;border-radius:50%!important;background:var(--ac)!important;color:var(--bg)!important;opacity:.45;transform:none!important}
+[data-wb-shell] [data-composer-card] > div:has(> div > button > svg[data-icon="dsw-icon-plus-outline-medium"]) > div:last-child > button:last-child:not(:disabled) {opacity:1}
+[data-wb-shell] .wb-composer-label {color:var(--ink2)}
+[data-wb-shell] [data-composer-card] button:has(> svg[data-icon="dsw-icon-chevron-down-outline-regular"]) > span + span {margin-left:0}
+[data-wb-shell] [data-composer-card] button:has(> svg[data-icon="dsw-icon-chevron-down-outline-regular"]) > svg:last-child {width:11px;height:11px}
+[data-wb-shell] .wb-ideas button {line-height:20px}
+/* 顶栏按原型 .head：工作台、对象、状态靠左，「本周」推到最右（宿主的右侧栏开关前面）。 */
+header[data-window-drag] .wb-header {flex:1;min-width:0}
+/* 「本周」按原型 .hbtn：30px 高、左右 10px、图标 13px、13px 字；右边留出原型里右侧栏按钮那一格（30px）。 */
+header[data-window-drag] .wb-header > .wb-home {margin-left:auto;margin-right:30px;height:30px;padding:0 10px;gap:6px;font-size:13px;color:var(--ink2);border-radius:9px}
+header[data-window-drag] .wb-header > .wb-home svg {width:13px;height:13px}
+/* 工作台名按原型 .lead：22.4px 高、不带下拉箭头（点它照样打开切换菜单）。 */
+header[data-window-drag] .wb-header .wb-brand {min-height:0}
+header[data-window-drag] .wb-header .wb-brand > svg {display:none}
+
+/* 5a 第 1 项：过程行（原生）在工作台里的间距和字色；思考内容可展开看。 */
+[data-wb-shell] [data-step-process] {margin-top:14px}
+[data-wb-shell] [data-step-process] > div:first-child > button[data-process-activity] {color:var(--ink3);font-size:13px}
+[data-wb-shell] [data-chat-flow-kind="turn-process"] button {color:var(--ink3);font-size:12.5px}
+[data-wb-shell] [data-chat-running] {margin-top:10px;color:var(--ink3)}
+
+/* 5a 第 2、3、7 项：页面条、「新对话」、以前的对话（原型 .pgbar / .newchat）。 */
+.wb-header .wb-pages {display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden}
+.wb-header .wb-pages button {height:30px;padding:0 10px;border-radius:9px;font-size:13px;color:var(--ink2);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.wb-header .wb-pages button:hover {background:var(--hover)}
+.wb-header .wb-pages button[aria-current=page] {background:var(--ac-soft);color:var(--ink);font-weight:600}
+.wb-header .wb-pages small {font-size:11px;color:var(--ink3);font-weight:400}
+.wb-header .wb-past-trigger {padding:0 6px}
+.wb-header .wb-menu-label {font-size:11.5px;color:var(--ink3);padding:8px 10px 4px;border-top:1px solid var(--line);margin-top:4px}
+.wb-header .wb-menu > .wb-menu-label:first-child {border-top:0;margin-top:0}
+header[data-window-drag] .wb-header > .wb-newchat {margin-left:auto;margin-right:30px;height:30px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);border-radius:9px;box-shadow:inset 0 0 0 1px var(--line2);flex:none}
+header[data-window-drag] .wb-header > .wb-newchat:hover {background:var(--hover);color:var(--ink)}
+header[data-window-drag] .wb-header > .wb-newchat:disabled {opacity:.55}
+
+/* 5a 第 6 项：看图选（原生卡上方的候选图 / 试听；选中的高亮，没选的变淡）。 */
+[data-wb-shell] [data-wb-pick-on] [role=radiogroup] {display:none!important}
+[data-wb-shell] .wb-pick {display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+[data-wb-shell] .wb-pick-item {display:grid;gap:4px;min-width:0}
+[data-wb-shell] .wb-pick-card {display:grid;gap:4px;padding:6px;border:0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);text-align:start;cursor:pointer;font:inherit;color:var(--ink);transition:opacity .15s,box-shadow .15s}
+[data-wb-shell] .wb-pick-card:hover {box-shadow:inset 0 0 0 1px var(--ac-line)}
+[data-wb-shell] .wb-pick-frame {display:block;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--soft)}
+[data-wb-shell] .wb-pick-frame[data-wb-pick-empty] {aspect-ratio:auto;height:6px;background:var(--ac-soft)}
+[data-wb-shell] .wb-pick-frame :is(img,video) {width:100%;height:100%;object-fit:cover;display:block}
+[data-wb-shell] .wb-pick-card b {font-size:13px;font-weight:600;line-height:1.4}
+[data-wb-shell] .wb-pick-card small {font-size:11.5px;color:var(--ink2);line-height:1.45}
+[data-wb-shell] .wb-pick[data-wb-picked] .wb-pick-card:not([data-wb-picked]) {opacity:.4}
+[data-wb-shell] .wb-pick-card[data-wb-picked] {box-shadow:inset 0 0 0 2px var(--ac),0 0 0 3px var(--ac-soft)}
+[data-wb-shell] .wb-pick-listen {border:0;border-radius:99px;background:var(--ac-soft);color:var(--ac);font:12px/1.6 var(--sans);padding:2px 10px;cursor:pointer;justify-self:start}
+[data-wb-shell] .wb-ask-answered .wb-ask-thumb {width:54px;height:72px;object-fit:cover;border-radius:8px}
+[data-wb-shell] .wb-pick {align-items:start}

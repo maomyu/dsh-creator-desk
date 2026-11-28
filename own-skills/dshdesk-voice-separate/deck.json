@@ -1,0 +1,26 @@
+{
+  "version": "0.2.2",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "分离人声",
+    "en": "Separate Voice"
+  },
+  "description": {
+    "zh": "在本机把一段视频或音频的人声和伴奏分开，不上传。",
+    "en": "Separates the voice and the backing track of a video or recording on this computer; nothing is uploaded."
+  },
+  "output": [
+    "text"
+  ]
+}

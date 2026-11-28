@@ -1,0 +1,5 @@
+- insert:
+    - id: creator-desk
+      name: dsh-creator-desk
+      config:
+        directory: !!js dshHomePath('creator-desk')

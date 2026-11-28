@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "定画风",
+    "en": "Choose a Look"
+  },
+  "description": {
+    "zh": "定图文和封面的画风：跟用户的对标图、从风格库挑，或由助手给方向。",
+    "en": "Decides the look of pictures and covers: follow the user's reference image, pick from the style library, or have the assistant propose directions."
+  },
+  "output": [
+    "text"
+  ]
+}

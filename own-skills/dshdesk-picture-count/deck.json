@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "定图文张数",
+    "en": "Picture Count"
+  },
+  "description": {
+    "zh": "定一篇图文做几张图（含封面），可以记成这个平台以后的默认。",
+    "en": "Sets how many pictures an image post has (cover included), optionally as the platform default."
+  },
+  "output": [
+    "text"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [],
+  "title": {
+    "zh": "小红书发布包",
+    "en": "Xiaohongshu Post Pack"
+  },
+  "description": {
+    "zh": "为一篇小红书笔记备齐发布页要填的东西：搜索词、三个标题、正文、话题、封面文案和配图顺序。只写真实体验，不代为发布。",
+    "en": "Prepares everything a Xiaohongshu note needs: search terms, three titles, body, hashtags, cover line and image order. Writes only real experience; does not publish."
+  },
+  "output": [
+    "text"
+  ],
+  "verifiedAt": "2026-11-14"
+}

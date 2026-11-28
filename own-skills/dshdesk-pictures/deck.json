@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "出图",
+    "en": "Make the Pictures"
+  },
+  "description": {
+    "zh": "按定稿的文案和选好的画风出封面和配图：先出一张确认，再补齐其余的。",
+    "en": "Makes the cover and pictures from the locked copy and chosen look: one first for approval, then the rest."
+  },
+  "output": [
+    "text"
+  ]
+}
