@@ -1,0 +1,12 @@
+{
+  "说明": "Token 例子的原生竖屏作品配置（不含上游未授权人声文件，试渲请加 --no-audio）。新建作品.mjs --example token 会把本目录复制成一个作品目录。",
+  "style": "",
+  "size": [1080, 1920],
+  "fps": 30,
+  "audio": null,
+  "subtitles": "字幕.json",
+  "storyboard": "分镜.json",
+  "timeline": "timeline.js",
+  "page": "index.html",
+  "output": "成片.mp4"
+}

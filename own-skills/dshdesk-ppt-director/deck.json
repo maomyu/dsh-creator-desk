@@ -1,0 +1,11 @@
+{
+  "version": "0.1.6",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "title": {"zh":"展页 · PPT 导演","en":"Presentation Director"},
+  "description": {"zh":"从材料和听众目的编排演示，自由构图，制作可编辑 PPTX 或交互网页演示。明确指定 Blender 时可制作写实镜头与三维模型。","en":"Direct and revise editable presentations or interactive web decks. Use Blender for 3D assets when explicitly requested."},
+  "roles": ["creator"],
+  "uses": ["presentation"],
+  "output": ["pptx","pdf","html"],
+  "requires": []
+}

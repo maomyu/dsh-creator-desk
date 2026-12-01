@@ -1,11 +1,50 @@
 import React from 'react'
-import { Welcome } from './shell/pieces.jsx'
+import { BIcon } from './boardui/boardui-icons.jsx'
+
+const NEW_FORMATS = [
+  { icon: 'images', title: '图文笔记', desc: '小红书分页文案、统一画风封面与配图' },
+  { icon: 'video', title: '口播 / 讲解视频', desc: '口播稿、实录精剪、讲解动画或一比一复刻' },
+  { icon: 'file', title: '公众号长文', desc: '深度成稿、正文配图与排版发布包' },
+  { icon: 'book', title: '爆款拆解', desc: '贴链接或截图，拆解钩子、节奏与证明结构' },
+]
+
+const CONTINUE_FORMATS = [
+  { icon: 'sparkles', title: '接着改稿', desc: '顺着当前版本打磨标题、开头与段落衔接' },
+  { icon: 'palette', title: '配图 / 封面', desc: '定画风并回填封面与正文成图' },
+  { icon: 'waveform', title: '配旁白', desc: '用我的声音或音色库生成旁白音轨' },
+  { icon: 'calendar', title: '打包与排期', desc: '整理多平台发布包并安排发布时间' },
+]
+
+const NEW_HINTS = ['直接说选题与受众', '拖入参考图或原片', '输入 / 查看可用技能']
+const CONTINUE_HINTS = ['继续使用已保存素材', '可加做抖音 / 小红书 / 公众号版本', '输入 / 调出技能']
 
 export function DraftWelcome({ inProject = false }) {
-  return <Welcome accent="desk" className="md-welcome"
-    title={inProject ? '这次想怎么继续？' : '想做图文、视频还是长文？'}
-    description={inProject ? '可以继续使用这段对话里已保存的素材和成品。' : '告诉我你的选题。图片和视频可以直接拖进对话。'} suggestions={[]} />
+  const cards = inProject ? CONTINUE_FORMATS : NEW_FORMATS
+  const hints = inProject ? CONTINUE_HINTS : NEW_HINTS
+  return (
+    <section className="vw-b-welcome md-welcome" aria-label={inProject ? '继续当前稿件' : '自媒体工作台快速开始'}>
+      <h2>{inProject ? '这次想怎么继续？' : '想做图文、视频还是长文？'}</h2>
+      <p>{inProject ? '可以继续使用这段对话里已保存的素材和成品。' : '告诉我你的选题。图片和视频可以直接拖进对话。'}</p>
+      <div className="vw-b-welcome-grid">
+        {cards.map((item) => (
+          <div key={item.title} className="vw-b-welcome-card md-welcome-card">
+            <span className="md-welcome-ico" aria-hidden="true"><BIcon name={item.icon} size={18} /></span>
+            <span>
+              <strong>{item.title}</strong>
+              <small>{item.desc}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="vw-b-welcome-pills">
+        {hints.map((text) => (
+          <span key={text} className="md-welcome-pill">{text}</span>
+        ))}
+      </div>
+    </section>
+  )
 }
+
 export function WeekContent({ week, suggest, openDraft, calendar }) {
   // 宿主给的就是 thisWeek() 的那一份；缺字段时按空的算，不拿演示内容凑。
   const waiting = Array.isArray(week?.waiting) ? week.waiting : []
@@ -43,5 +82,3 @@ export const weekCount = (() => {
     subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn) },
   }
 })()
-
-

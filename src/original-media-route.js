@@ -1,7 +1,10 @@
 import { constants } from 'node:fs'
 import { open, realpath, stat } from 'node:fs/promises'
-import { extname, isAbsolute, relative, sep } from 'node:path'
+import { basename, extname, isAbsolute, relative, sep } from 'node:path'
 import { Readable } from 'node:stream'
+
+// Content-addressed media filenames carry a SHA-256 hex digest and are never overwritten in place.
+const IMMUTABLE_MEDIA = /^(?:cover|page|inline|asset|spare|video|take|present|narration)-[0-9a-f]{16,64}\.[a-z0-9]+$/i
 
 const TYPES = {
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime',
@@ -46,8 +49,11 @@ export async function originalMedia(request, directory) {
     const current = inside(root, authorizedPath) && await stat(authorizedPath, { bigint: true }).catch(() => null)
     if (!current || current.dev !== info.dev || current.ino !== info.ino) return new Response(null, { status: 404 })
     const etag = '"' + [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join('-') + '"'
+    const cacheControl = IMMUTABLE_MEDIA.test(basename(path))
+      ? 'private, max-age=31536000, immutable'
+      : 'private, no-cache'
     const headers = {
-      'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-cache',
+      'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff', ETag: etag,
     }
     const validators = request.headers.get('if-none-match')?.split(',') || []

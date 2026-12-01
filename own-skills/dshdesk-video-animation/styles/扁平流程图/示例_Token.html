@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>扁平流程图 · 原生竖屏 Token 示例（1080×1920）</title>
+<!--
+  MIT License
+  Copyright (c) 2026 Dashi AI Lab（《大师的AI小灶》）
+  Vertical 1080×1920 adaptation Copyright (c) 2026 DSH Deck
+  Based on chuspeeism/dashi-animationstyle@aa620f3 (MIT).
+
+  扁平流程图（S19）原生竖屏（1080×1920）Token 完整示例：
+  - 自上而下 5 站垂直流程：
+    ① 输入与提示词（聊天窗口逐字打字 + 漂浮提示气泡 + 琥珀说明框「提示词 = Prompt」）
+    ② AI 芯片与分词器圆台（7 刀劈下裂成 2×4 彩色立体 Token 块）
+    ③ Token 最小语言碎片（大括号 + 放大「Token」）
+    ④ 海量数据竖排检索面板（放大镜扫查 + 6 条共现浅琥珀高亮连线）
+    ⑤ 推断结论（成都 + 旅行向下汇入「旅行需求」+ 黑底白勾 + 扁平彩屑）
+  - 上移字幕安全带 y=1480..1660（?nosub=1 不画）；全部主视觉在 x=64..940、y=290..1450 安全区。
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #fcf9ec; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #stage canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas></div>
+<script src="timeline.js"></script>
+<script src="动效部件.js"></script>
+<script>
+'use strict';
+const W = 1080, H = 1920, TAU = Math.PI * 2;
+const SAFE = { x0: 64, x1: 940, y0: 180, y1: 1450 };
+const CX = (SAFE.x0 + SAFE.x1) / 2; // 502
+const FX = CX, FY = 865;
+const SUB_BAND = { y0: 1480, y1: 1660, cy: 1570 };
+const TL = window.TL;
+const M = (k) => TL.mark(k), SH = (k) => TL.shots[k - 1];
+const NOSUB = /[?&]nosub=1/.test(location.search);
+
+const FONT_HEAVY = '"MiSans", "Lantinghei SC", "PingFang SC", "Hiragino Sans GB", sans-serif';
+const FONT_BODY = '"MiSans", "PingFang SC", "Hiragino Sans GB", sans-serif';
+const font = (w, s) => `${w} ${s}px ${w >= 800 ? FONT_HEAVY : FONT_BODY}`;
+
+const C = {
+  bg: '#fcf9ec', paper: '#fffdf6', amber: '#fbbf2f', amberD: '#f7a30e', amberDD: '#e08a06', amberL: '#fde7a0',
+  ink: '#1a1410', line: '#2b241b', muted: '#7d7363', sub: '#5f574a',
+  ring: '#efe8d6', shadow: '#efe3c2', pill: '#f5eedb',
+  red: '#d41928', blue: '#2373ce',
+  alt: ['#ee8013', '#4f9d34', '#d98e04'],
+};
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const P = (t, a, d) => clamp((t - a) / d);
+const outC = (p) => 1 - Math.pow(1 - p, 3);
+const inOutC = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const outBack = (p, k = 1.45) => 1 + (k + 1) * Math.pow(p - 1, 3) + k * Math.pow(p - 1, 2);
+const sine = (p) => 0.5 - 0.5 * Math.cos(Math.PI * p);
+const qb = (a, c, b, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const wCache = new Map();
+function tw(s, f) { const k = f + '|' + s; let v = wCache.get(k); if (v === undefined) { g.save(); g.font = f; v = g.measureText(s).width; g.restore(); wCache.set(k, v); } return v; }
+function rrect(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function text(s, x, y, f, col, align = 'center', base = 'middle') { g.font = f; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+
+const EX_TEXT = TL.example.text;
+const EX_CHARS = TL.chars.filter((c) => c.cue === 2);
+const TOKENS = TL.example.tokens.map((t, i) => ({
+  t, col: t === '成都' ? C.red : t === '旅行' ? C.blue : C.alt[i % C.alt.length],
+}));
+const DATA_ITEMS = TL.data || [];
+
+// 5 个竖向站点中心 y
+const Y1 = 860, Y2 = 1960, Y3 = 3040, Y4 = 4140, Y5 = 5240;
+
+const T_OPEN = M('打开') - 0.05;
+const T_CHAT = M('聊天框') - 0.04;
+const T_EX0 = EX_CHARS[0]?.start ?? 2.23;
+const T_SEND = (EX_CHARS.at(-1)?.end ?? 4.26) + 0.04;
+const T_PROMPT = M('提示词') - 0.06;
+const T_PROMPT_EN = M('Prompt') - 0.04;
+const T_S3 = SH(3).start;
+const T_S4 = SH(4).start;
+const T_SPLIT = M('拆分') - 0.06;
+const T_S5 = SH(5).start;
+const T_FRAG = M('最小的语言碎片') - 0.05;
+const T_TOKEN = M('Token') - 0.05;
+const T_S6 = SH(6).start;
+const T_SEARCH = M('翻找') - 0.05;
+const T_S7 = SH(7).start;
+const T_CD = M('成都') - 0.05;
+const T_LX = M('旅行') - 0.05;
+const T_TOG = M('常常在一起出现') - 0.06;
+const T_S8 = SH(8).start;
+const T_INFER = M('推断') - 0.06;
+const T_NEED = M('旅行的需求') - 0.08;
+
+const CAM0 = { x: CX, y: Y1, z: 1.0 };
+const CAM = [
+  [0, T_EX0 - 0.1, CX, Y1, 1.02, 'sine'],
+  [T_EX0 - 0.08, T_EX0 + 0.35, CX, Y1 + 50, 1.14, 'inOut'],
+  [T_SEND, T_SEND + 0.45, CX, Y1 + 35, 1.0, 'inOut'],
+  [T_S3 - 0.12, T_S3 + 0.52, CX, Y2, 1.0, 'inOut'],
+  [T_S3 + 0.55, T_S5 - 0.1, CX, Y2 + 40, 1.04, 'sine'],
+  [T_S5 - 0.12, T_S5 + 0.45, CX, Y3, 1.0, 'inOut'],
+  [T_S5 + 0.48, T_S6 - 0.12, CX, Y3 + 15, 1.04, 'sine'],
+  [T_S6, T_S6 + 0.002, CX, Y4, 1.0, 'out'], // 琥珀色块横扫切站
+  [T_S6 + 0.05, T_S7 - 0.06, CX, Y4 + 12, 1.04, 'sine'],
+  [T_S7, T_TOG - 0.1, CX, Y4 + 18, 1.08, 'sine'],
+  [T_TOG - 0.06, T_S8 - 0.12, CX, Y4, 1.0, 'out'],
+  [T_S8, T_S8 + 0.002, CX, Y5, 1.0, 'out'], // 圆形遮罩切站
+  [T_S8 + 0.05, TL.duration, CX, Y5 + 10, 1.045, 'sine'],
+];
+function camAt(t) {
+  let c = { ...CAM0 };
+  for (const [t0, t1, x, y, z, e] of CAM) {
+    if (t <= t0) break;
+    const p = P(t, t0, t1 - t0), q = e === 'sine' ? sine(p) : e === 'out' ? outC(p) : inOutC(p);
+    c = { x: lerp(c.x, x, q), y: lerp(c.y, y, q), z: lerp(c.z, z, q) };
+  }
+  return c;
+}
+function shakeAt(t) {
+  const s1 = 动效.shake(t, T_SPLIT + 0.05, { d: 0.2, amp: 8 });
+  const s2 = 动效.shake(t, T_NEED + 0.18, { d: 0.22, amp: 10 });
+  return { x: s1.dx + s2.dx, y: s1.dy + s2.dy };
+}
+
+function badge(x, y, num, r = 34) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = C.shadow; g.beginPath(); g.arc(5, 6, r, 0, TAU); g.fill();
+  g.fillStyle = C.amber; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(r * 0.72, -r * 0.34); g.lineTo(r + 12, 0); g.lineTo(r * 0.72, r * 0.34); g.closePath(); g.fill();
+  text(String(num), 0, 2, font(900, Math.round(r * 1.05)), '#ffffff');
+  g.restore();
+}
+function chip(x, y, label, col, w = 186, h = 92) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = C.shadow; rrect(-w / 2 + 6, -h / 2 + 9, w, h, 18); g.fill();
+  g.fillStyle = col; rrect(-w / 2, -h / 2, w, h, 18); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.2)'; rrect(-w / 2 + 6, -h / 2 + 6, w - 12, 16, 8); g.fill();
+  text(label, 0, 2, font(900, 48), '#ffffff');
+  g.restore();
+}
+function flowArrow(x0, y0, cx, cy, x1, y1, p, t) {
+  if (p <= 0) return;
+  const N = 32, pts = [];
+  for (let i = 0; i <= N; i++) { const u = p * i / N; pts.push([qb(x0, cx, x1, u), qb(y0, cy, y1, u)]); }
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  gr.addColorStop(0, 'rgba(251,191,47,0.18)'); gr.addColorStop(0.55, C.amber); gr.addColorStop(1, C.amberD);
+  g.strokeStyle = gr; g.lineWidth = 14; g.lineCap = 'round';
+  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  if (p > 0.25) {
+    const e = pts[N], dx = 2 * (1 - p) * (cx - x0) + 2 * p * (x1 - cx), dy = 2 * (1 - p) * (cy - y0) + 2 * p * (y1 - cy), L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    g.fillStyle = C.amberD; g.beginPath();
+    g.moveTo(e[0] + ux * 20, e[1] + uy * 20);
+    g.lineTo(e[0] - ux * 14 - uy * 18, e[1] - uy * 14 + ux * 18);
+    g.lineTo(e[0] - ux * 14 + uy * 18, e[1] - uy * 14 - ux * 18); g.closePath(); g.fill();
+  }
+  if (p >= 0.99) {
+    const u = (t * 0.65) % 1;
+    g.fillStyle = C.paper; g.beginPath(); g.arc(qb(x0, cx, x1, u), qb(y0, cy, y1, u), 7, 0, TAU); g.fill();
+  }
+}
+
+const SHAPES = (() => {
+  const r = mulberry32(41), cols = [C.amberL, '#f9d5a7', '#d8e9c9', C.ring], out = [];
+  for (let i = 0; i < 28; i++) out.push({ x: r() * W, y: r() * H, k: i % 4, s: 14 + r() * 24, col: cols[i % cols.length], vx: 6 + r() * 14, ph: r() * TAU });
+  return out;
+})();
+function drawBackdrop(cam, t) {
+  const ringCenters = [[190, 560, 210], [880, 1180, 260], [240, 1680, 180]];
+  for (let i = 0; i < ringCenters.length; i++) {
+    const [bx, by, R] = ringCenters[i];
+    const ry = ((by - cam.y * 0.35) % (H + 520) + (H + 520)) % (H + 520) - 260;
+    g.save(); g.translate(bx, ry);
+    g.strokeStyle = C.ring; g.lineWidth = 10; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
+    const rot = t * (i % 2 ? -0.14 : 0.16);
+    for (let k = 0; k < 12; k++) {
+      const a = rot + k * TAU / 12;
+      g.strokeStyle = C.shadow; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22)); g.lineTo(Math.cos(a) * (R - 6), Math.sin(a) * (R - 6)); g.stroke();
+    }
+    const a1 = t * 0.9 + i, a2 = t * 0.22 + i * 2;
+    g.strokeStyle = C.shadow; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a1) * R * 0.62, Math.sin(a1) * R * 0.62); g.stroke();
+    g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a2) * R * 0.42, Math.sin(a2) * R * 0.42); g.stroke();
+    g.fillStyle = C.ring; g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.fill();
+    g.restore();
+  }
+  for (const sh of SHAPES) {
+    const x = ((sh.x - t * sh.vx) % (W + 80) + (W + 80)) % (W + 80) - 40;
+    const y = ((sh.y - cam.y * 0.22 + Math.sin(t * 0.9 + sh.ph) * 14) % (H + 80) + (H + 80)) % (H + 80) - 40;
+    g.save(); g.translate(x, y); g.rotate(t * 0.35 + sh.ph); g.fillStyle = sh.col; g.strokeStyle = sh.col; g.lineWidth = 5;
+    if (sh.k === 0) { g.beginPath(); g.arc(0, 0, sh.s * 0.45, 0, TAU); g.fill(); }
+    else if (sh.k === 1) { g.beginPath(); g.arc(0, 0, sh.s * 0.52, 0, TAU); g.stroke(); }
+    else if (sh.k === 2) { rrect(-sh.s * 0.45, -sh.s * 0.45, sh.s * 0.9, sh.s * 0.9, 6); g.fill(); }
+    else { g.beginPath(); g.moveTo(-sh.s * 0.45, 0); g.lineTo(sh.s * 0.45, 0); g.moveTo(0, -sh.s * 0.45); g.lineTo(0, sh.s * 0.45); g.stroke(); }
+    g.restore();
+  }
+}
+
+// 站 1：聊天框 + 提示词说明框
+function drawStation1(t) {
+  const y = Y1;
+  badge(SAFE.x0 + 44, y - 410, 1, 34);
+  text('输入提示词', SAFE.x0 + 104, y - 418, font(900, 48), C.ink, 'left');
+  text('打开对话窗口并发送一句话', SAFE.x0 + 104, y - 372, font(500, 26), C.muted, 'left');
+
+  const pWin = outBack(P(t, T_OPEN, 0.42));
+  if (pWin > 0) {
+    const ww = 796, wh = 380, wx = CX - ww / 2, wy = y - 310;
+    g.save(); g.translate(CX, wy + wh / 2); g.scale(clamp(pWin), clamp(pWin)); g.translate(-CX, -(wy + wh / 2));
+    g.fillStyle = C.shadow; rrect(wx + 10, wy + 12, ww, wh, 24); g.fill();
+    g.fillStyle = C.paper; rrect(wx, wy, ww, wh, 24); g.fill();
+    g.strokeStyle = C.line; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = C.amber; rrect(wx, wy, ww, 62, [24, 24, 0, 0]); g.fill();
+    text('AI 助手', wx + 28, wy + 32, font(900, 28), C.ink, 'left');
+
+    g.fillStyle = C.pill; rrect(wx + 26, wy + 84, 370, 56, 14); g.fill();
+    text('你好，需要我帮你做什么？', wx + 46, wy + 113, font(500, 25), C.sub, 'left');
+
+    let typed = '';
+    for (const ch of EX_CHARS) if (t >= ch.start) typed += ch.text;
+    const sent = t >= T_SEND;
+    if (sent) {
+      const pPop = outBack(P(t, T_SEND, 0.32));
+      g.save(); g.translate(wx + ww - 318, wy + 206); g.scale(clamp(pPop), clamp(pPop));
+      g.fillStyle = C.amber; rrect(-294, -38, 588, 76, 18); g.fill();
+      g.strokeStyle = C.amberD; g.lineWidth = 3; g.stroke();
+      text(EX_TEXT, 0, 2, font(800, 32), C.ink);
+      g.restore();
+    }
+    const iy = wy + wh - 82;
+    g.fillStyle = '#faf6e8'; rrect(wx + 26, iy, ww - 166, 58, 14); g.fill();
+    g.strokeStyle = t >= T_CHAT ? C.amberD : C.shadow; g.lineWidth = 3; g.stroke();
+    text(sent ? '已发出提示词' : (typed || '在这里输入一句话…'), wx + 46, iy + 30, font(600, 26), sent ? C.muted : C.ink, 'left');
+    g.fillStyle = C.ink; rrect(wx + ww - 126, iy, 100, 58, 14); g.fill();
+    text('发送', wx + ww - 76, iy + 30, font(800, 26), C.amber);
+    g.restore();
+  }
+
+  // 提示词琥珀说明框
+  const pCall = outBack(P(t, T_PROMPT, 0.38));
+  if (pCall > 0) {
+    g.strokeStyle = C.line; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(CX, y + 72); g.lineTo(CX, y + 150); g.stroke();
+    g.fillStyle = C.line; g.beginPath(); g.arc(CX, y + 72, 6, 0, TAU); g.fill();
+    g.save(); g.translate(CX, y + 245); g.scale(clamp(pCall), clamp(pCall));
+    g.fillStyle = C.shadow; rrect(-360 + 8, -90 + 10, 720, 180, 22); g.fill();
+    g.fillStyle = C.amber; rrect(-360, -90, 720, 180, 22); g.fill();
+    text('提示词', -155, -16, font(900, 74), C.ink);
+    const pEn = outC(P(t, T_PROMPT_EN, 0.28));
+    if (pEn > 0) {
+      g.fillStyle = C.ink; rrect(26, -54, 286 * pEn, 76, 14); g.fill();
+      if (pEn > 0.3) text('= Prompt', 169, -14, font(900, 44), C.amber);
+    }
+    text('发给 AI 的每一段指令或提问', 0, 54, font(600, 28), C.line);
+    g.restore();
+  }
+}
+
+// 站 2：AI 芯片 + 分词器圆台 + 2×4 Token
+function drawStation2(t) {
+  const y = Y2;
+  badge(SAFE.x0 + 44, y - 410, 2, 34);
+  text('分词器拆分成小单位', SAFE.x0 + 104, y - 418, font(900, 48), C.ink, 'left');
+  text('AI 收到提示词后先切碎成 Token', SAFE.x0 + 104, y - 372, font(500, 26), C.muted, 'left');
+
+  // 上半：AI 芯片 / 分词器加工台
+  const pChip = outBack(P(t, T_S3, 0.4));
+  if (pChip > 0) {
+    g.save(); g.translate(CX, y - 210); g.scale(clamp(pChip), clamp(pChip));
+    // 引脚
+    g.fillStyle = C.amberDD;
+    for (let k = -2; k <= 2; k++) {
+      g.fillRect(k * 42 - 8, -118, 16, 26); g.fillRect(k * 42 - 8, 92, 16, 26);
+      g.fillRect(-138, k * 34 - 7, 26, 14); g.fillRect(112, k * 34 - 7, 26, 14);
+    }
+    g.fillStyle = C.shadow; rrect(-112 + 8, -94 + 10, 224, 188, 28); g.fill();
+    g.fillStyle = C.ink; rrect(-112, -94, 224, 188, 28); g.fill();
+    g.strokeStyle = C.amber; g.lineWidth = 5; rrect(-92, -74, 184, 148, 18); g.stroke();
+    text(t < T_S4 ? 'AI' : '分词器', 0, -4, font(900, t < T_S4 ? 76 : 52), C.amber);
+    text(t < T_S4 ? 'MODEL' : 'TOKENIZER', 0, 48, font(800, 22), '#fffdf6');
+    g.restore();
+  }
+
+  // 下半：2×4 Token 色块
+  const pSplit = outC(P(t, T_SPLIT, 0.45));
+  if (pSplit > 0) {
+    const bw = 186, bh = 96, gx = 18, gy = 22;
+    const sx = CX - (4 * bw + 3 * gx) / 2, sy = y + 34;
+    TOKENS.forEach((tok, idx) => {
+      const col = idx % 4, row = Math.floor(idx / 4);
+      const tx = sx + col * (bw + gx) + bw / 2, ty = sy + row * (bh + gy) + bh / 2;
+      const u = outBack(P(t, T_SPLIT + idx * 0.035, 0.36));
+      if (u <= 0) return;
+      chip(lerp(CX, tx, u), lerp(y - 110, ty, u), tok.t, tok.col, bw, bh);
+    });
+  } else if (t >= T_S3 + 0.3) {
+    g.fillStyle = C.paper; rrect(CX - 340, y + 60, 680, 78, 16); g.fill();
+    g.strokeStyle = C.amberD; g.lineWidth = 3; g.stroke();
+    text(EX_TEXT, CX, y + 100, font(800, 34), C.ink);
+  }
+}
+
+// 站 3：Token 最小语言碎片
+function drawStation3(t) {
+  const y = Y3;
+  badge(SAFE.x0 + 44, y - 400, 3, 34);
+  text('最小的语言碎片', SAFE.x0 + 104, y - 408, font(900, 48), C.ink, 'left');
+  text('AI 眼里没有整句话，只有一块块 Token', SAFE.x0 + 104, y - 362, font(500, 26), C.muted, 'left');
+
+  const bw = 186, bh = 96, gx = 18, gy = 22;
+  const sx = CX - (4 * bw + 3 * gx) / 2, sy = y - 240;
+  TOKENS.forEach((tok, idx) => {
+    const col = idx % 4, row = Math.floor(idx / 4);
+    const tx = sx + col * (bw + gx) + bw / 2, ty = sy + row * (bh + gy) + bh / 2;
+    const hop = Math.sin(Math.PI * P(t, T_FRAG + idx * 0.06, 0.28)) * 20;
+    chip(tx, ty - hop + Math.sin(t * 2.2 + idx) * 4, tok.t, tok.col, bw, bh);
+  });
+
+  const pB = outC(P(t, T_FRAG, 0.36));
+  if (pB > 0) {
+    const by = sy + 2 * bh + gy + 36;
+    g.strokeStyle = C.ink; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(CX - 370 * pB, by - 16); g.lineTo(CX - 370 * pB, by); g.lineTo(CX + 370 * pB, by); g.lineTo(CX + 370 * pB, by - 16); g.moveTo(CX, by); g.lineTo(CX, by + 34 * pB); g.stroke();
+  }
+  const pTok = outBack(P(t, T_TOKEN, 0.36));
+  if (pTok > 0) {
+    g.save(); g.translate(CX, y + 190); g.scale(clamp(pTok), clamp(pTok));
+    g.fillStyle = C.shadow; rrect(-290 + 8, -86 + 10, 580, 172, 26); g.fill();
+    g.fillStyle = C.ink; rrect(-290, -86, 580, 172, 26); g.fill();
+    text('Token', 0, -10, font(900, 112), C.amber);
+    text('最小的语言计算单位', 0, 58, font(600, 26), C.paper);
+    g.restore();
+  }
+}
+
+// 站 4：海量数据检索面板 + 6 条共现高亮
+function drawStation4(t) {
+  const y = Y4;
+  badge(SAFE.x0 + 44, y - 420, 4, 34);
+  text('在海量数据里翻找', SAFE.x0 + 104, y - 428, font(900, 48), C.ink, 'left');
+  text('统计哪些 Token 经常同时出现', SAFE.x0 + 104, y - 382, font(500, 26), C.muted, 'left');
+
+  // 顶部搜索条
+  const px = SAFE.x0 + 16, pw = SAFE.x1 - SAFE.x0 - 32, py = y - 332;
+  g.fillStyle = C.shadow; rrect(px + 8, py + 10, pw, 670, 24); g.fill();
+  g.fillStyle = C.paper; rrect(px, py, pw, 670, 24); g.fill();
+  g.strokeStyle = C.amberD; g.lineWidth = 3; g.stroke();
+  g.fillStyle = C.pill; rrect(px + 22, py + 20, pw - 44, 58, 29); g.fill();
+  text('检索：成都  +  旅行', px + 50, py + 50, font(800, 28), C.ink, 'left');
+
+  const pCD = P(t, T_CD, 0.25), pLX = P(t, T_LX, 0.25), pTog = outC(P(t, T_TOG, 0.35));
+  const cw = (pw - 64) / 2, ch = 76, gx = 20, gy = 14;
+  DATA_ITEMS.slice(0, 12).forEach((item, idx) => {
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const x = px + 22 + col * (cw + gx), yy = py + 98 + row * (ch + gy);
+    const both = item['成都'] && item['旅行'];
+    g.save(); g.globalAlpha = pTog > 0 && !both ? lerp(1, 0.3, pTog) : 1;
+    g.fillStyle = both && pTog > 0 ? C.amberL : C.pill;
+    rrect(x, yy, cw, ch, 14); g.fill();
+    if (both && pTog > 0) { g.strokeStyle = C.amberD; g.lineWidth = 3; g.stroke(); }
+
+    const str = item.text, f = font(700, 32), totW = tw(str, f);
+    let xx = x + (cw - totW) / 2, cyText = yy + ch / 2 + 1, i = 0;
+    while (i < str.length) {
+      if (str.startsWith('成都', i) && pCD > 0) {
+        const w = tw('成都', f);
+        g.fillStyle = C.red; rrect(xx - 4, cyText - 20, w + 8, 40, 8); g.fill();
+        text('成都', xx, cyText, f, '#ffffff', 'left'); xx += w; i += 2;
+      } else if (str.startsWith('旅行', i) && pLX > 0) {
+        const w = tw('旅行', f);
+        g.fillStyle = C.blue; rrect(xx - 4, cyText - 20, w + 8, 40, 8); g.fill();
+        text('旅行', xx, cyText, f, '#ffffff', 'left'); xx += w; i += 2;
+      } else {
+        const c1 = str[i], w = tw(c1, f);
+        text(c1, xx, cyText, f, C.ink, 'left'); xx += w; i += 1;
+      }
+    }
+    g.restore();
+  });
+
+  // 放大镜
+  const magA = P(t, T_SEARCH - 0.3, 0.2) * (1 - P(t, T_CD, 0.25));
+  if (magA > 0) {
+    const mx = CX + Math.sin(t * 3) * 220, my = y + Math.cos(t * 2.2) * 140;
+    g.save(); g.globalAlpha *= magA; g.translate(mx, my);
+    g.strokeStyle = C.ink; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(48, 48); g.lineTo(100, 100); g.stroke();
+    g.fillStyle = 'rgba(251,191,47,0.22)'; g.beginPath(); g.arc(0, 0, 68, 0, TAU); g.fill();
+    g.strokeStyle = C.amberD; g.lineWidth = 9; g.stroke();
+    g.restore();
+  }
+  if (pTog > 0) {
+    g.save(); g.translate(CX, y + 382); g.scale(lerp(0.85, 1, pTog), lerp(0.85, 1, pTog)); g.globalAlpha *= pTog;
+    g.fillStyle = C.ink; rrect(-260, -34, 520, 68, 34); g.fill();
+    text('高频共现：成都 + 旅行（6 / 12）', 0, 2, font(800, 30), C.amber);
+    g.restore();
+  }
+}
+
+// 站 5：推断结论 + 黑底白勾 + 扁平彩屑
+const BURST = (() => {
+  const r = mulberry32(99), cols = [C.amber, C.red, C.blue, '#4f9d34', '#ee8013'], out = [];
+  for (let i = 0; i < 24; i++) { const a = r() * TAU; out.push({ a, d: 180 + r() * 240, s: 10 + r() * 14, col: cols[i % cols.length], rot: r() * TAU }); }
+  return out;
+})();
+function drawStation5(t) {
+  const y = Y5;
+  badge(SAFE.x0 + 44, y - 390, 5, 34);
+  text('推断真实意图', SAFE.x0 + 104, y - 398, font(900, 48), C.ink, 'left');
+  text('顺着高频关联得出最终结论', SAFE.x0 + 104, y - 352, font(500, 26), C.muted, 'left');
+
+  const pPair = outBack(P(t, T_S8 + 0.08, 0.36));
+  if (pPair > 0) {
+    g.save(); g.translate(CX - 170, y - 190); g.scale(clamp(pPair), clamp(pPair)); chip(0, 0, '成都', C.red, 220, 102); g.restore();
+    g.save(); g.translate(CX + 170, y - 190); g.scale(clamp(pPair), clamp(pPair)); chip(0, 0, '旅行', C.blue, 220, 102); g.restore();
+    text('+', CX, y - 190, font(900, 68), C.ink);
+  }
+  const pArr = outC(P(t, T_INFER, 0.38));
+  flowArrow(CX, y - 122, CX, y - 35, CX, y + 44, pArr, t);
+  if (pArr > 0.3) {
+    g.fillStyle = C.amber; rrect(CX - 76, y - 62, 152, 50, 25); g.fill();
+    text('推断', CX, y - 36, font(900, 30), C.ink);
+  }
+
+  const pCard = outBack(P(t, T_NEED - 0.1, 0.42));
+  if (pCard > 0) {
+    const pBurst = P(t, T_NEED + 0.14, 0.65);
+    if (pBurst > 0) {
+      for (const b of BURST) {
+        const u = outC(pBurst), bx = CX + Math.cos(b.a) * b.d * u, by = y + 205 + Math.sin(b.a) * b.d * 0.65 * u;
+        g.save(); g.globalAlpha = 1 - pBurst * 0.7; g.translate(bx, by); g.rotate(b.rot + u * 2.5);
+        g.fillStyle = b.col; g.fillRect(-b.s / 2, -b.s * 0.35, b.s, b.s * 0.7); g.restore();
+      }
+    }
+    const cw = 720, ch = 230, breathe = 1 + 0.012 * Math.sin(t * 2.4);
+    g.save(); g.translate(CX, y + 200); g.scale(clamp(pCard) * breathe, clamp(pCard) * breathe);
+    g.fillStyle = C.shadow; rrect(-cw / 2 + 10, -ch / 2 + 12, cw, ch, 28); g.fill();
+    g.fillStyle = C.paper; rrect(-cw / 2, -ch / 2, cw, ch, 28); g.fill();
+    g.strokeStyle = C.amber; g.lineWidth = 5; g.stroke();
+    text('最终推断结果', -cw / 2 + 48, -46, font(700, 26), C.muted, 'left');
+    text('旅行需求', -cw / 2 + 48, 30, font(900, 92), C.ink, 'left');
+    const pCheck = outBack(P(t, T_NEED + 0.12, 0.3));
+    if (pCheck > 0) {
+      g.save(); g.translate(cw / 2 - 110, 0); g.scale(clamp(pCheck), clamp(pCheck));
+      g.fillStyle = C.ink; g.beginPath(); g.arc(0, 0, 62, 0, TAU); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(-24, 2); g.lineTo(-6, 22); g.lineTo(28, -20); g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+}
+
+function drawHeader(t) {
+  const step = t < T_S3 ? 1 : t < T_S5 ? 2 : t < T_S6 ? 3 : t < T_S8 ? 4 : 5;
+  g.save();
+  g.fillStyle = C.shadow; rrect(SAFE.x0 + 6, 192, SAFE.x1 - SAFE.x0, 90, 18); g.fill();
+  g.fillStyle = C.amber; rrect(SAFE.x0, 186, SAFE.x1 - SAFE.x0, 90, 18); g.fill();
+  text('AI 怎么读懂一句话', SAFE.x0 + 28, 232, font(900, 44), C.ink, 'left');
+  g.fillStyle = C.ink; rrect(SAFE.x1 - 126, 206, 102, 50, 25); g.fill();
+  text(`${step} / 5`, SAFE.x1 - 75, 232, font(800, 26), C.amber);
+  g.restore();
+}
+
+const SUB_HL = [
+  ...(TL.highlights || []).filter((h) => h.text).map((h) => [h.text, h.role === 'B' ? C.blue : C.red]),
+  ...(TL.emphasis || []).filter(Boolean).map((w) => [w, 'mark']),
+].sort((a, b) => b[0].length - a[0].length);
+const SUB_PROTECT = [...new Set([...SUB_HL.map((h) => h[0]), 'Prompt', 'Token', 'AI'])].sort((a, b) => b.length - a.length);
+function subIn(c, t, d) { const k = TL.cues.indexOf(c), prev = k > 0 ? TL.cues[k - 1] : null; return prev && prev.hide >= c.show - 1e-3 ? 1 : P(t, c.show, d); }
+function splitSubLines(str, fSingle, maxW = 880, maxChars = 14) {
+  if ([...str].length <= maxChars && tw(str, fSingle) <= maxW) return [{ text: str, off: 0 }];
+  const atoms = []; let i = 0;
+  while (i < str.length) {
+    let hit = SUB_PROTECT.find((w) => str.startsWith(w, i));
+    if (!hit) { const m = str.slice(i).match(/^[A-Za-z0-9]+/); if (m) hit = m[0]; }
+    const tok = hit || [...str.slice(i)][0];
+    atoms.push({ tok, off: i }); i += tok.length;
+  }
+  let best = Math.ceil(atoms.length / 2), bestScore = 1e9;
+  for (let k = 1; k < atoms.length; k++) {
+    const a = str.slice(0, atoms[k].off), b = str.slice(atoms[k].off);
+    const score = Math.abs([...a].length - [...b].length) + Math.max(0, [...a].length - maxChars) * 6 + Math.max(0, [...b].length - maxChars) * 6;
+    if (score < bestScore) { bestScore = score; best = k; }
+  }
+  const cut = atoms[best].off;
+  return [{ text: str.slice(0, cut), off: 0 }, { text: str.slice(cut), off: cut }];
+}
+function drawSubtitle(t) {
+  if (NOSUB) return;
+  const c = TL.cueAt(t); if (!c) return;
+  const a = subIn(c, t, 0.08), str = c.text;
+  const lines = splitSubLines(str, font(800, 62), 880, 14);
+  const two = lines.length > 1;
+  let fs = two ? 60 : 62;
+  const maxLineW = Math.max(...lines.map((l) => tw(l.text, font(800, fs))));
+  if (maxLineW > 900) fs = Math.max(52, Math.floor(fs * 900 / maxLineW));
+  const f = font(800, fs);
+  const tag = new Array(str.length).fill('');
+  for (const [kw, kind] of SUB_HL) {
+    let j = str.indexOf(kw);
+    while (j >= 0) {
+      let free = true; for (let q = j; q < j + kw.length; q++) if (tag[q]) free = false;
+      if (free) for (let q = j; q < j + kw.length; q++) tag[q] = kind;
+      j = str.indexOf(kw, j + kw.length);
+    }
+  }
+  const ys = two ? [1530, 1612] : [SUB_BAND.cy];
+  g.save(); g.globalAlpha = a;
+  lines.forEach((ln, li) => {
+    const y = ys[li], x0 = W / 2 - tw(ln.text, f) / 2;
+    let j = 0;
+    while (j < ln.text.length) {
+      let e = j + 1; while (e < ln.text.length && tag[ln.off + e] === tag[ln.off + j]) e++;
+      const s = ln.text.slice(j, e), xx = x0 + tw(ln.text.slice(0, j), f), ww = tw(s, f), k = tag[ln.off + j];
+      if (k === 'mark') { g.fillStyle = 'rgba(251,191,47,0.85)'; rrect(xx - 6, y + 6, ww + 12, 28, 8); g.fill(); text(s, xx, y, f, C.ink, 'left'); }
+      else if (k) text(s, xx, y, f, k, 'left');
+      else text(s, xx, y, f, C.ink, 'left');
+      j = e;
+    }
+  });
+  g.restore();
+}
+
+function drawTransitions(t) {
+  g.save(); g.beginPath(); g.rect(0, 282, W, 1180); g.clip();
+  // 5 → 6 琥珀色块横扫
+  const pSweep = P(t, T_S6 - 0.22, 0.44);
+  if (pSweep > 0 && pSweep < 1) {
+    const x = lerp(-W, W, inOutC(pSweep));
+    g.fillStyle = C.amber; g.fillRect(x, 282, W, 1180);
+  }
+  // 7 → 8 圆形遮罩
+  const pIris = P(t, T_S8 - 0.22, 0.44);
+  if (pIris > 0 && pIris < 1) {
+    g.fillStyle = C.amber; g.beginPath(); g.arc(CX, FY, Math.sin(Math.PI * pIris) * 920, 0, TAU); g.fill();
+  }
+  g.restore();
+}
+
+function render(t) {
+  动效.resetCtx(g);
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  const cam = camAt(t), shk = shakeAt(t);
+  drawBackdrop(cam, t);
+  g.save();
+  g.beginPath(); g.rect(0, 282, W, 1180); g.clip();
+  g.setTransform(cam.z, 0, 0, cam.z, FX - cam.x * cam.z + shk.x, FY - cam.y * cam.z + shk.y);
+  flowArrow(CX, Y1 + 350, CX + 90, (Y1 + Y2) / 2, CX, Y2 - 465, outC(P(t, T_S3 - 0.3, 0.45)), t);
+  flowArrow(CX, Y2 + 275, CX - 90, (Y2 + Y3) / 2, CX, Y3 - 455, outC(P(t, T_S5 - 0.3, 0.45)), t);
+  drawStation1(t);
+  drawStation2(t);
+  drawStation3(t);
+  drawStation4(t);
+  drawStation5(t);
+  g.restore();
+  drawTransitions(t);
+  drawHeader(t);
+  drawSubtitle(t);
+}
+
+window.DURATION = TL.duration;
+window.seek = (t) => render(t);
+window.ready = false;
+Promise.all([font(900, 62), font(800, 52), font(600, 36), font(500, 28)].map((f) => document.fonts.load(f, '中文AI Token')))
+  .catch(() => {}).then(() => { render(0); window.ready = true; });
+</script>
+</body>
+</html>

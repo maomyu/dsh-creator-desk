@@ -1,0 +1,25 @@
+{
+  "id": "blueprint",
+  "version": 1,
+  "name": "工程蓝图",
+  "family": "信息设计",
+  "colors": {
+    "paper": "16394B",
+    "ink": "ECF5F5",
+    "accent": "9BDEE8",
+    "muted": "B1C7CF",
+    "line": "3C6677",
+    "panel": "234B60"
+  },
+  "fonts": {
+    "display": "PingFang SC",
+    "body": "PingFang SC",
+    "number": "Arial"
+  },
+  "direction": "用清晰边界、坐标和对齐标注组织结构，保持深底文字对比。",
+  "artDirection": {
+    "typography": "用细引线、短注解和共享坐标交代部件关系，让剖面轮廓主导演示。",
+    "imagery": "采用可辨认尺度的正投影、局部剖面或线描，注明示意与实测。",
+    "motion": "同一视角逐层露出结构；把焦点从外形移到接合处。"
+  }
+}

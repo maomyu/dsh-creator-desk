@@ -1,13 +1,13 @@
 import { rememberPicture } from '../studio-delivery.js'
 import { createHash, randomUUID } from 'node:crypto'
-import { constants } from 'node:fs'
+import { constants, createReadStream } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { referenceKey, remakeInputKey, videoAudioSources } from '../remake-data.js'
 import { THEMES } from '../publish/themes.js'
 import { filmPoster } from '../film-poster.js'
 import { isXhsShortLink, xhsNoteId } from '../xhs-links.js'
 import { draftSourceLink } from '../source-link.js'
-import { BODY_KEYS, FORMS_OF, LOOKS, NEW_WAYS, PACKS, PICTURE_DEFAULT, WAYS, bodyKey, clampPictures, pictureCount, cleanPlan, editVersionToken, formOfKey, filmOf, jobOf, kindOf, packageKey, platformOfKey, referencePlanError, suggestForm, suggestWay, versionMark } from '../flow.js'
+import { BODY_KEYS, FORMS_OF, LOOKS, NEW_WAYS, PICTURE_DEFAULT, WAYS, bodyKey, clampPictures, pictureCount, cleanPlan, editVersionToken, formOfKey, filmOf, jobOf, kindOf, packageKey, platformOfKey, referencePlanError, suggestForm, suggestWay, versionMark } from '../flow.js'
 import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { MEDIA_ROLES, IMAGE_TYPES, VIDEO_TYPES, sniffMedia, DeskError, need, PLATFORMS, MODES, now, str, list, empty, MAX_VERSIONS, cleanTopic, cleanSample, cleanBody, cleanDirections, editVideoLines, wordCount, blankDraft, upgradeDraft, narrationHistory, sentencesOf, longestShared, kickoffOf } from './core.js'
@@ -358,6 +358,19 @@ async saveReferenceImages(id, platform, { name = '', images = [], sourceUrl = ''
     const target = join(dir, `${kind}-${createHash('sha1').update(`${source}:${info.size}:${info.mtimeMs}`).digest('hex').slice(0, 10)}.${ext}`)
     await copyFile(source, target)
     await chmod(target, 0o600)
+    let filmHash = '', filmMime = '', poster = ''
+    if (kind === 'film') {
+      const hash = createHash('sha256')
+      let header = null
+      for await (const chunk of createReadStream(target)) {
+        if (!header) header = chunk.subarray(0, 12)
+        hash.update(chunk)
+      }
+      filmHash = hash.digest('hex')
+      const sniffed = header ? sniffMedia(header) : ''
+      filmMime = VIDEO_TYPES[sniffed] ? sniffed : (ext === 'mov' ? 'video/quicktime' : 'video/mp4')
+      poster = await filmPoster(target).catch(() => '')
+    }
     return this.update((s) => {
       signal?.throwIfAborted()
       const d = s.drafts.find((x) => x.id === id)
@@ -371,23 +384,38 @@ async saveReferenceImages(id, platform, { name = '', images = [], sourceUrl = ''
       }
       const ref = d.refs?.[platform] || { name: '', duration: 0, width: 0, height: 0, shots: [], transcript: [] }
       if (kind === 'film') {
-        // 助手自己剪好的成片：写进 videos，成片预览才播得出来、素材区才看得见。
+        // 助手自己剪好的成片：写进 videos 与 media，成片预览、历史条、导出包和素材区都认得。
+        if (!delivery && kindOf(d, platform).form !== 'video') {
+          d.kinds = { ...(d.kinds || {}), [platform]: { form: 'video', way: 'talk' } }
+        }
         const way = kindOf(d, platform).way || 'free'
         const slot = `${platform}:${way}`
         const prev = d.videos?.[slot]
         if (delivery && prev?.path === target) {
           return { ok: true, role: 'film', path: target, draftId: id, platform, version: prev.version }
         }
+        const timestamp = now()
+        d.media ||= []
+        let item = d.media.find(m => m.role === 'video' && m.platform === platform && m.way === way && m.path === target)
+        if (!item) {
+          item = {
+            id: 'm-' + randomUUID().slice(0, 13), role: 'video', platform, way, slot: 0,
+            file: basename(target), path: target, mime: filmMime, bytes: info.size, sha256: filmHash,
+            source: str(name, 120) || basename(target), prompt: '', at: timestamp,
+          }
+          d.media.push(item)
+        }
         const entry = {
-          path: target, way, version: (Number(prev?.version) || 0) + 1,
-          duration: Math.max(0, Number(seconds) || 0), at: now(), review: true,
+          path: target, way, mediaId: item.id, version: (Number(prev?.version) || 0) + 1,
+          duration: Math.max(0, Number(seconds) || 0), at: timestamp, review: true,
+          ...(poster ? { poster } : {}),
           ...(str(name, 120) ? { name: str(name, 120) } : {}),
         }
         d.videos = { ...(d.videos || {}), [slot]: entry }
         if (platform === 'douyin') d.video = entry
-        d.remake = { ...(d.remake || {}), [platform]: { ...(d.remake?.[platform] || {}), production: { ...(d.remake?.[platform]?.production || {}), stage: 'review', at: now() } } }
-        d.updatedAt = now()
-        return { ok: true, role: 'film', path: target, draftId: id, platform, version: entry.version }
+        d.remake = { ...(d.remake || {}), [platform]: { ...(d.remake?.[platform] || {}), production: { ...(d.remake?.[platform]?.production || {}), stage: 'review', at: timestamp } } }
+        d.updatedAt = timestamp
+        return { ok: true, role: 'film', path: target, mediaId: item.id, draftId: id, platform, version: entry.version }
       }
       if (kind === 'audio') {
         ref.audio = { path: target, name: str(name, 120) || target.split('/').pop(), seconds: Math.max(0, Number(seconds) || 0), at: now() }

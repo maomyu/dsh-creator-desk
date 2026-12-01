@@ -1,135 +1,1142 @@
-/* Canvas pages use the same paper, ink, and rule as the conversation rail. */
-.rope-table[data-rope-active=desk] .stage-scope {
-  --folio-pad:clamp(12px,3cqi,46px);
-  padding:0;
+/* BoardUI Direction A styling for all Desk interior pages (Week / Topics / Doc / Schedule / Review / Study). */
+
+/* ---------- 1. BoardUI chat pane & welcome card bridge ---------- */
+.dsh-boardui.rope-table [data-rope-chat] {
+  background: transparent;
 }
-.rope-table[data-rope-active=desk] :is(.folio-week,.folio-review,[data-folio-calendar=schedule],.folio-study) {
-  box-sizing:border-box;width:100%;max-width:1350px;margin-inline:auto;
-  padding:clamp(16px,2.1cqi,30px) var(--folio-pad,clamp(12px,3vw,46px)) 32px;
-  color:var(--rt-ink);background:transparent;
+.dsh-boardui[data-desk-hero] [data-chain-overlay-fallback="conversation.composer"] > div > :is(:first-child, :nth-child(2)):not([data-slot], .md-welcome, .vw-b-welcome) {
+  display: none;
+}
+.dsh-boardui[data-desk-hero] .vw-b-welcome {
+  order: -1;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding: 20px 24px 12px;
+  color: var(--text-primary);
+}
+.dsh-boardui .vw-b-welcome .md-welcome-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-xl);
+  background: var(--tab-selected-bg);
+  color: var(--tab-selected-fg);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dsh-boardui .vw-b-welcome .md-welcome-card {
+  cursor: default;
+}
+.dsh-boardui .vw-b-welcome .md-welcome-card:hover {
+  transform: none;
+  background: var(--bg-primary);
+  border-color: var(--border-hover);
+}
+.dsh-boardui .vw-b-welcome-pills .md-welcome-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: var(--r-full);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+@container (max-width: 420px) {
+  .dsh-boardui .vw-b-welcome {
+    padding: 16px 16px 8px;
+  }
+  .dsh-boardui .vw-b-welcome-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 2. Canvas surface & stage token bridge (Light & Dark) ---------- */
+.rope-table[data-rope-active=desk] .stage-scope {
+  --folio-pad: clamp(16px, 2.5cqi, 36px);
+  --stage-ok-soft: var(--status-lime-bg);
+  --stage-warn-soft: var(--status-yellow-bg);
+  --stage-bad-soft: var(--status-rose-bg);
+  --stage-acc-radar: var(--status-cyan-fg);
+  --stage-acc-radar-soft: var(--status-cyan-bg);
+  --stage-acc-radar-line: color-mix(in srgb, var(--status-cyan-fg) 26%, transparent);
+  padding: 0;
+  background-color: var(--bg-full);
+  background-image: none;
+  color: var(--text-primary);
+}
+.dsh-boardui .md-tabscroll {
+  flex: 1 1 0%;
+  height: auto;
+  max-height: none;
+  padding: 0;
+}
+.dsh-boardui .md-pagepane .md-pane-page {
+  background: transparent;
+}
+.rope-table[data-rope-active=desk] .stage-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .stage-empty p {
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .stage-empty button {
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--grad-primary);
+  color: #ffffff;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #155dfc40;
+}
+.rope-table[data-rope-active=desk] .stage-empty button:hover {
+  background: var(--grad-primary-hover);
+}
+.rope-table[data-rope-active=desk] .stage-toast {
+  border-radius: var(--r-full);
+  background: var(--text-primary);
+  color: var(--bg-full);
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- 3. Shared Desk page shell & typography ---------- */
+.rope-table[data-rope-active=desk] :is(.folio-week, .folio-review, [data-folio-calendar=schedule], .folio-study) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.2cqi, 28px) var(--folio-pad, clamp(16px, 2.5vw, 36px)) 36px;
+  color: var(--text-primary);
+  background: transparent;
+  font-family: var(--font-sans);
 }
 .rope-table[data-rope-active=desk] .folio-page-head {
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 16px;
-  padding:0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
 }
 .rope-table[data-rope-active=desk] .folio-page-head h1 {
-  margin:0;font:800 clamp(25px,2.8cqi,39px)/1.15 system-ui,sans-serif;letter-spacing:-.045em;color:var(--rt-ink);
+  margin: 0;
+  font: 600 clamp(20px, 2.1cqi, 24px)/1.3 var(--font-sans);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
-.rope-table[data-rope-active=desk] .folio-page-head p {margin:5px 0 0;font-size:12px;color:var(--rt-muted)}
-.rope-table[data-rope-active=desk] :is(.folio-week,.folio-review)>section {margin:20px 0 0}
-.rope-table[data-rope-active=desk] :is(.folio-week,.folio-review)>section>h2 {font:750 17px/1.4 system-ui,sans-serif;margin:0 0 12px;color:var(--rt-ink)}
+.rope-table[data-rope-active=desk] .folio-page-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] :is(.folio-week, .folio-review) > section {
+  margin: 24px 0 0;
+}
+.rope-table[data-rope-active=desk] :is(.folio-week, .folio-review) > section > h2 {
+  font: 600 15px/1.4 var(--font-sans);
+  margin: 0 0 12px;
+  color: var(--text-primary);
+}
+.folio-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dsh-boardui .folio-page-actions .md-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-xl);
+  font-size: 13px;
+  font-weight: 500;
+}
+.dsh-boardui .folio-page-actions .md-btn.md-solid {
+  background: var(--grad-primary);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #155dfc40;
+}
+.dsh-boardui .folio-page-actions .md-btn.md-solid:hover:not(:disabled) {
+  background: var(--grad-primary-hover);
+}
+.dsh-boardui .folio-page-actions .md-btn.md-line {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+}
+.dsh-boardui .folio-page-actions .md-btn.md-line:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background: var(--bg-primary-hover);
+}
+
+/* ---------- 4. Week (本周) ---------- */
 .rope-table[data-rope-active=desk] .md-week-summary {
-  display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px;padding:9px 15px;border:solid #29230d;border-width:2px 0;
-  background:#ffda59;color:#30270b;font:700 clamp(13px,1.4cqi,18px)/1.45 system-ui,sans-serif;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+  color: var(--ink-2);
+  font: 500 13.5px/20px var(--font-sans);
 }
-.folio-tags,.folio-rules {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
-.folio-tag {position:relative;padding:18px 24px 13px 15px;background:var(--rt-kraft);color:var(--rt-ink);
-  border-radius:3px;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 12px)}
-.folio-tag::after {content:"";position:absolute;right:10px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--rt-paper)}
-.folio-tag p {margin:5px 0;font-size:12px}
-.folio-tag button,.folio-topic-slips button {font:inherit;border:0;cursor:pointer}
-.folio-tag button {margin-top:6px;color:var(--rt-paper);background:var(--rt-ink);border-radius:20px;padding:4px 12px;font-size:12px}
-.folio-topic-slips,.folio-page-actions {display:flex;flex-wrap:wrap;gap:8px}
-.folio-topic-slips button {border:1px solid var(--rt-rule);border-radius:3px;background:var(--rt-kraft);color:var(--rt-ink);padding:8px 12px}
-.folio-figures {display:flex;gap:clamp(22px,4vw,56px);flex-wrap:wrap;margin:16px 0 0}
-.folio-figures>div {display:flex;flex-direction:column-reverse}
-.folio-figures dt {color:var(--rt-muted);font-size:12px}.folio-figures dd {margin:0;font:700 27px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.folio-ledger {overflow:auto;border:1px solid var(--rt-rule);border-radius:7px}
-.folio-ledger table {width:100%;min-width:580px;border-collapse:collapse;text-align:start;font-size:12px;font-variant-numeric:tabular-nums}
-.folio-ledger th,.folio-ledger td {padding:9px 12px;text-align:start}
-.folio-ledger thead {color:var(--rt-muted);background:var(--rt-surface)}
-.folio-ledger tbody tr {background:color-mix(in srgb,var(--rt-surface) 94%,#91b47c)}
-.folio-ledger tbody tr:nth-child(even) {background:color-mix(in srgb,var(--rt-surface) 81%,#8cae70)}
-.folio-ledger tbody th {min-width:160px;font-weight:600}
-.folio-rules>article {padding:13px 15px;border:1px solid var(--rt-rule);border-radius:7px;background:var(--rt-surface)}
-.folio-rules p,.folio-empty,.folio-calendar-hint {color:var(--rt-muted);font-size:12px}
-.folio-rules p {border-top:1px dashed var(--rt-rule);padding:6px 0 0}
-.folio-rules button {margin-top:6px}.folio-empty {border-block:1px solid var(--rt-rule);padding:14px 0}
-.rope-table[data-rope-active=desk] [data-folio-calendar] {display:block;height:auto;min-height:0;background:transparent}
-.rope-table[data-rope-active=desk] [data-folio-calendar=schedule] {overflow-y:auto;overscroll-behavior:contain}
-.rope-table[data-rope-active=desk] .folio-calendar-hint {margin:0 0 14px}
-.rope-table[data-rope-active=desk] .schedule-week {display:block;padding:0;overflow:visible}
-.rope-table[data-rope-active=desk] .schedule-week-grid {grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.rope-table[data-rope-active=desk] [data-folio-day] {position:relative;min-height:136px;border:0;background:transparent}
-.rope-table[data-rope-active=desk] [data-folio-day]::before {content:"";position:absolute;inset:32px auto 0 50%;border-inline-start:2px dashed var(--rt-rule);pointer-events:none}
-.rope-table[data-rope-active=desk] [data-folio-day=over]::before {border-color:var(--rt-color)}
-.rope-table[data-rope-active=desk] [data-folio-day]>div {position:relative}
-.rope-table[data-rope-active=desk] [data-folio-slip] {position:relative;padding:9px;border:1px solid var(--rt-rule);border-radius:3px;background:var(--rt-surface);box-shadow:0 3px 5px #18203718}
-.rope-table[data-rope-active=desk] [data-folio-slip]::before {content:"";position:absolute;top:-4px;left:50%;width:6px;height:9px;border-radius:2px;background:linear-gradient(90deg,#94999c,#f0efe8 50%,#aaa)}
-.rope-table[data-rope-active=desk] [data-testid=schedule-backlog] {border:0;border-top:1px solid var(--rt-rule);border-radius:0;background:transparent;margin-top:16px;padding:14px 0}
-.rope-table[data-rope-active=desk] [data-folio-day=today]>div:first-child {color:var(--rt-color)}
+.rope-table[data-rope-active=desk] .md-week-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--r-full);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .md-week-summary b {
+  color: var(--a-600);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dsh-boardui.dark .md-week-summary b {
+  color: var(--a-300);
+}
+.folio-tags,
+.folio-rules {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+}
+.folio-tag {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.folio-tag:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sm);
+}
+.folio-tag strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.folio-tag p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-2);
+}
+.folio-tag button,
+.folio-topic-slips button {
+  font: inherit;
+  cursor: pointer;
+}
+.folio-tag button {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 6px 13px;
+  border: 1px solid var(--ac-line);
+  border-radius: var(--r-full);
+  background: var(--tab-selected-bg);
+  color: var(--tab-selected-fg);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  transition: background var(--dur) var(--ease), color var(--dur), border-color var(--dur);
+}
+.folio-tag button:hover {
+  background: var(--grad-primary);
+  border-color: transparent;
+  color: #ffffff;
+}
+.folio-topic-slips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.folio-topic-slips button {
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  padding: 7px 14px;
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur) var(--ease), background var(--dur), color var(--dur);
+}
+.folio-topic-slips button:hover {
+  border-color: var(--ac-line);
+  background: var(--tab-selected-bg);
+  color: var(--tab-selected-fg);
+}
+
+/* ---------- 5. Topics fallback (选题箱) ---------- */
+.rope-table[data-rope-active=desk] [data-testid=topics-bench] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.2cqi, 28px) var(--folio-pad, clamp(16px, 2.5vw, 36px)) 28px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.rope-table[data-rope-active=desk] [data-testid=topics-bench] form > div {
+  border-radius: var(--r-2xl);
+  border-color: var(--border);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+}
+.rope-table[data-rope-active=desk] [data-testid=topics-bench] form > div:focus-within {
+  border-color: var(--a-500);
+  box-shadow: 0 0 0 3px var(--tab-selected-bg);
+}
+.rope-table[data-rope-active=desk] [data-testid=topic-card] {
+  border-radius: var(--r-2xl);
+  border-color: var(--border);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+}
+.rope-table[data-rope-active=desk] [data-testid=topic-card]:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sm);
+}
+.rope-table[data-rope-active=desk] [data-testid=topic-card] h3 {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] [data-testid=topic-breakdown] {
+  border-color: var(--border);
+  background: var(--bg-secondary);
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] [data-testid=topic-breakdown]:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-secondary-hover);
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] :is([data-testid=topic-write], [data-testid=topics-empty-radar], [data-testid=topics-bench] button[type=submit]) {
+  background: var(--grad-primary) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #155dfc35;
+}
+.rope-table[data-rope-active=desk] [data-testid=topics-empty] {
+  border-radius: var(--r-2xl);
+  border-color: var(--border);
+  background: var(--bg-secondary);
+}
+
+/* ---------- 6. Review (复盘) ---------- */
+.folio-figures {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.folio-figures > div {
+  min-width: 156px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+.folio-figures dt {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.folio-figures dd {
+  margin: 0;
+  font: 600 24px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.folio-trend {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+}
+.folio-trend .md-spark {
+  display: block;
+  width: min(260px, 100%);
+  height: 48px;
+  margin: 2px 0;
+  color: var(--ac);
+}
+.folio-trend .md-spark path.md-l {
+  animation: none;
+  stroke: var(--ac);
+  stroke-width: 2;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+.folio-trend p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.folio-ledger {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+}
+.folio-ledger table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.folio-ledger th,
+.folio-ledger td {
+  padding: 11px 14px;
+  text-align: start;
+  vertical-align: middle;
+}
+.folio-ledger thead {
+  color: var(--ink-2);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+.folio-ledger thead th {
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.folio-ledger tbody tr {
+  background: var(--bg-primary);
+  border-top: 1px solid var(--separator);
+  transition: background var(--dur) var(--ease);
+}
+.folio-ledger tbody tr:first-child {
+  border-top: 0;
+}
+.folio-ledger tbody tr:nth-child(even) {
+  background: var(--bg-secondary);
+}
+.folio-ledger tbody tr:hover {
+  background: var(--bg-secondary-hover);
+}
+.folio-ledger tbody th {
+  min-width: 160px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.folio-share {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.folio-rules > article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur) var(--ease);
+}
+.folio-rules > article:hover {
+  border-color: var(--border-hover);
+}
+.folio-rules strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.folio-rules p,
+.folio-empty,
+.folio-calendar-hint {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+}
+.folio-rules p {
+  margin: 0;
+  border-top: 1px solid var(--separator);
+  padding: 8px 0 0;
+}
+.folio-rules button {
+  align-self: flex-start;
+  margin-top: 4px;
+  border-radius: var(--r-full);
+}
+.folio-rules button[aria-pressed=true] {
+  background: var(--status-lime-bg);
+  color: var(--status-lime-fg);
+}
+.folio-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+  padding: 22px 18px;
+  text-align: center;
+}
+
+/* ---------- 7. Schedule (排期 — 7-column grid & compact week view) ---------- */
+.rope-table[data-rope-active=desk] [data-folio-calendar] {
+  display: block;
+  height: auto;
+  min-height: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] [data-folio-calendar=schedule] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rope-table[data-rope-active=desk] .folio-calendar-hint {
+  margin: 0 0 14px;
+}
+.rope-table[data-rope-active=desk] [data-testid=schedule-pin] {
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--grad-primary);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #155dfc40;
+}
+.rope-table[data-rope-active=desk] [data-testid=schedule-pin]:hover:not(:disabled) {
+  background: var(--grad-primary-hover);
+  filter: none;
+}
+.rope-table[data-rope-active=desk] .schedule-week {
+  display: block;
+  padding: 0;
+  overflow: visible;
+}
+.rope-table[data-rope-active=desk] .schedule-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.rope-table[data-rope-active=desk] [data-folio-day] {
+  position: relative;
+  min-height: 168px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+  padding: 2px;
+  transition: border-color var(--dur) var(--ease), background var(--dur);
+}
+.rope-table[data-rope-active=desk] [data-folio-day=today] {
+  border-color: var(--ac-line);
+  background: var(--tab-selected-bg);
+}
+.rope-table[data-rope-active=desk] [data-folio-day=today] > div:first-child {
+  color: var(--tab-selected-fg);
+}
+.rope-table[data-rope-active=desk] [data-folio-day=today] > div:first-child > span:last-child {
+  background: var(--a-600);
+  color: #ffffff;
+}
+.dsh-boardui.dark[data-rope-active=desk] [data-folio-day=today] > div:first-child > span:last-child {
+  background: var(--a-500);
+  color: #ffffff;
+}
+.rope-table[data-rope-active=desk] [data-folio-day=over] {
+  border-color: var(--a-500);
+  border-style: dashed;
+  background: var(--tab-selected-bg);
+}
+.rope-table[data-rope-active=desk] [data-folio-day] > div {
+  position: relative;
+}
+.rope-table[data-rope-active=desk] [data-folio-slip] {
+  position: relative;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur);
+}
+.rope-table[data-rope-active=desk] [data-folio-slip]:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sm);
+}
+.rope-table[data-rope-active=desk] [data-testid=schedule-backlog] {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+}
+.rope-table[data-rope-active=desk] [data-folio-calendar=schedule] footer {
+  margin-top: 16px;
+  padding: 12px 2px 0;
+  border-top: 1px solid var(--separator);
+}
+
+/* ---------- 8. Doc (成稿) ---------- */
 .rope-table[data-rope-active=desk] .stage-preview-doc {
-  max-width:1280px;padding:clamp(15px,2cqi,30px) var(--folio-pad) 34px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  max-width: 1280px;
+  overflow-x: hidden;
+  padding: clamp(18px, 2.2cqi, 28px) var(--folio-pad, clamp(16px, 2.5vw, 36px)) 36px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
 }
 .rope-table[data-rope-active=desk] .stage-preview-doc .folio-output,
-.rope-table[data-rope-active=desk] .folio-copy-and-sound {min-width:0}
-.rope-table[data-rope-active=desk] .folio-copy-and-sound {display:grid;align-content:start;gap:12px}
-.rope-table[data-rope-active=desk] .folio-output:only-child {max-width:760px;margin-inline:auto}
-.rope-table[data-rope-active=desk] .folio-output :is(.stage-preview-gallery,.stage-preview-article) {
-  border-radius:5px;background:var(--rt-surface);border:1px solid var(--rt-rule);box-shadow:4px 5px 0 var(--rt-rule);
+.rope-table[data-rope-active=desk] .folio-copy-and-sound {
+  min-width: 0;
 }
-.rope-table[data-rope-active=desk] .stage-preview-film {background:#11172b;border:4px solid #202945;border-radius:10px;box-sizing:border-box}
-.rope-table[data-rope-active=desk] .stage-preview-copy {border-radius:4px;border:1px solid var(--rt-rule);background:var(--rt-surface);line-height:1.85}
-.rope-table[data-rope-active=desk] .stage-preview-audio {order:-1;margin:0;border-radius:6px}
-.folio-collaboration details figure:has(>video) {margin-inline:0}
+.rope-table[data-rope-active=desk] .folio-copy-and-sound {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.rope-table[data-rope-active=desk] .folio-output:only-child,
+.rope-table[data-rope-active=desk] .stage-preview-doc:not(:has(.folio-copy-and-sound)) > .folio-output {
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+}
+.rope-table[data-rope-active=desk] .folio-output :is(.stage-preview-gallery, .stage-preview-article) {
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+.rope-table[data-rope-active=desk] .stage-preview-gallery {
+  margin: 0;
+  padding: 14px;
+}
+.rope-table[data-rope-active=desk] .stage-preview-gallery-nav button {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] .stage-preview-gallery-nav button:not(:disabled):hover {
+  border-color: var(--border-hover);
+  background: var(--bg-secondary-hover);
+}
+.rope-table[data-rope-active=desk] .stage-preview-film {
+  margin-block-end: 0;
+  background: #0a0a0a;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+}
+.rope-table[data-rope-active=desk] .stage-preview-copy {
+  margin-block: 0;
+  padding: clamp(16px, 2.4cqi, 24px);
+  border-radius: var(--r-2xl);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.rope-table[data-rope-active=desk] .stage-preview-audio {
+  order: -1;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-2xl);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-card);
+}
+.rope-table[data-rope-active=desk] .stage-preview-audio h3 {
+  color: var(--text-primary);
+}
+.folio-collaboration {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.rope-table[data-rope-active=desk] .folio-collaboration:not(:first-child) {
+  padding-top: 16px;
+  border-top: 1px solid var(--separator);
+}
+.folio-collab-heading,
+.rope-table[data-rope-active=desk] .folio-collaboration > h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.folio-collab-grid {
+  display: grid;
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+.folio-collab-status-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.folio-collab-media-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+}
+.folio-collab-card,
+.rope-table[data-rope-active=desk] .folio-collaboration section {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+  padding: 12px 14px;
+  color: var(--text-primary);
+}
+.folio-collab-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.folio-collab-agent {
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 1px 8px;
+  border-radius: var(--r-full);
+  background: var(--bg-secondary);
+  border: 1px solid var(--separator);
+}
+.folio-collab-status,
+.folio-collab-meta {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.folio-collab-figure,
+.folio-collaboration figure {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.folio-collab-caption,
+.folio-collaboration figcaption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folio-collab-img,
+.folio-collaboration img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: var(--r-lg);
+  background: var(--bg-secondary);
+}
+.folio-collab-video,
+.folio-collaboration video:not(:fullscreen) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(50vh, 360px);
+  object-fit: contain;
+  border-radius: var(--r-lg);
+  background: #0a0a0a;
+}
+.folio-collab-audio,
+.folio-collaboration audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+.folio-collaboration details {
+  min-width: 0;
+  margin-top: 2px;
+}
+.folio-collaboration details summary,
+.rope-table[data-rope-active=desk] .folio-collaboration details summary {
+  cursor: pointer;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  user-select: none;
+}
+.folio-collaboration details summary:hover {
+  color: var(--text-primary);
+}
+.folio-collaboration details ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.folio-collab-history-item {
+  margin-top: 8px;
+}
+.folio-collaboration details img {
+  max-height: 140px;
+}
+.folio-collaboration details figure:has(>video) {
+  margin-inline: 0;
+}
+/* CRITICAL: required verbatim by test/stage-doc-simple.test.js */
 .folio-collaboration details video:not(:fullscreen) {
-  display:block;width:100%;height:auto;max-height:min(50vh,360px);object-fit:contain;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(50vh, 360px);
+  object-fit: contain;
 }
-.rope-table[data-rope-active=desk] .folio-study {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:20px;align-content:start}
-.rope-table[data-rope-active=desk] .folio-study :is(.md-sample,.md-four) {margin:0;min-width:0;background:var(--rt-surface);border:1px solid var(--rt-rule);border-radius:5px;padding:16px}
-.folio-source-mark {font-size:11px;font-weight:650;color:var(--rt-color)}
-@container stage (min-width:760px) {
+.rope-table[data-rope-active=desk] .folio-prints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.folio-prints button {
+  box-sizing: border-box;
+  display: grid;
+  gap: 5px;
+  min-width: 68px;
+  max-width: 100px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--bg-primary);
+  color: var(--ink-2);
+  font-size: 11px;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), color var(--dur);
+}
+.folio-prints button:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+.folio-prints button[aria-current] {
+  border-color: var(--ac);
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+  background: var(--tab-selected-bg);
+  color: var(--text-primary);
+}
+.folio-prints img {
+  width: 100%;
+  height: 54px;
+  object-fit: contain;
+  border-radius: var(--r-md);
+}
+.rope-table[data-rope-active=desk] .stage-preview-doc[data-folio-form=article] > .folio-output {
+  max-width: 1040px;
+}
+.folio-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.folio-reading .stage-preview-article {
+  width: 100%;
+  margin-inline: auto;
+}
+.folio-outline {
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+  padding: 14px 16px;
+}
+.folio-outline h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+.folio-outline button {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-2);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur);
+}
+.folio-outline button:hover {
+  background: var(--bg-secondary-hover);
+  color: var(--text-primary);
+}
+
+/* ---------- 9. Study (拆解) ---------- */
+.rope-table[data-rope-active=desk] .folio-study {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: start;
+  align-content: start;
+}
+.rope-table[data-rope-active=desk] .folio-study :is(.md-sample, .md-four) {
+  margin: 0;
+  min-width: 0;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-sample {
+  display: grid;
+  gap: 12px;
+}
+.rope-table[data-rope-active=desk] .folio-study .md-sample .md-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rope-table[data-rope-active=desk] .folio-study .md-sample h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-sample-by {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-source-text {
+  padding: 12px 14px;
+  border-radius: var(--r-xl);
+  background: var(--bg-secondary);
+  border: 1px solid var(--separator);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-metrics div {
+  padding: 10px 12px;
+  border-radius: var(--r-xl);
+  background: var(--bg-secondary);
+  border: 1px solid var(--separator);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-metrics dt {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-metrics dd {
+  margin: 3px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.rope-table[data-rope-active=desk] .folio-study .md-result-source {
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ac);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown .md-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--separator);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown .md-h b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown .md-h small {
+  padding: 2px 9px;
+  border-radius: var(--r-full);
+  background: var(--status-blue-bg);
+  color: var(--status-blue-fg);
+  font-size: 12px;
+  font-weight: 500;
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown > div:not(.md-h) {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--separator);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown > .md-h + div {
+  border-top: 0;
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown em {
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.rope-table[data-rope-active=desk] .folio-study .md-four.md-breakdown p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--text-primary);
+}
+.folio-source-mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--r-full);
+  background: var(--status-blue-bg);
+  color: var(--status-blue-fg);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- 10. Container responsive layouts & media fit ---------- */
+@container stage (min-width: 760px) {
   .rope-table[data-rope-active=desk] .stage-preview-doc:has(.folio-output + .folio-copy-and-sound) {
-    display:grid;align-content:start;align-items:start;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:18px;
+    display: grid;
+    align-content: start;
+    align-items: start;
+    grid-template-columns: minmax(240px, .82fr) minmax(0, 1.18fr);
+    gap: 18px;
   }
-  .stage-preview-doc>p[role=status] {grid-column:1/-1}
-  .stage-preview-doc>.folio-collaboration {
-    grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 12px;align-items:start;
+  .stage-preview-doc > p[role=status],
+  .stage-preview-doc > [data-testid="video-way-options"] {
+    grid-column: 1 / -1;
   }
-  .folio-collaboration>h3 {grid-column:1/-1;margin:0}
-  .stage-preview-doc>.folio-collaboration>section {min-width:0;margin:0;overflow-wrap:anywhere}
-  .folio-collaboration audio {max-width:100%}
+  .stage-preview-doc > .folio-collaboration {
+    grid-column: 1 / -1;
+  }
+  .folio-collab-media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+  }
+  .folio-collab-status-grid {
+    gap: 12px;
+  }
+  .folio-reading:has(> .folio-outline) {
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+  }
+  .folio-outline {
+    position: sticky;
+    top: 10px;
+    max-height: 45vh;
+    overflow: auto;
+  }
 }
-@container (max-width:620px) {
-  .rope-table[data-rope-active=desk] .schedule-week-grid {grid-template-columns:minmax(0,1fr);gap:0}
-  .rope-table[data-rope-active=desk] [data-folio-day] {min-height:42px;display:grid;grid-template-columns:75px minmax(0,1fr);align-items:start;border-top:1px dashed var(--rt-rule);border-radius:0}
-  .rope-table[data-rope-active=desk] [data-folio-day]::before {display:none}
-  .rope-table[data-rope-active=desk] .folio-study {grid-template-columns:minmax(0,1fr)}
+@container stage (max-width: 759px) {
+  .folio-outline {
+    grid-row: 1;
+    max-height: 124px;
+    overflow: auto;
+  }
 }
-.rope-table[data-rope-active=desk] .folio-prints {display:flex;flex-wrap:wrap;gap:8px}
-.folio-prints button {box-sizing:border-box;display:grid;gap:4px;min-width:64px;max-width:96px;padding:4px 4px 6px;border:1px solid var(--rt-rule);border-radius:3px;background:var(--rt-surface);color:var(--rt-muted);font-size:10px;cursor:pointer}
-.folio-prints button[aria-current] {outline:2px solid var(--rt-color);outline-offset:-2px;color:var(--rt-ink)}
-.folio-prints img {width:100%;height:54px;object-fit:contain}
-.rope-table[data-rope-active=desk] .stage-preview-doc[data-folio-form=article]>.folio-output {max-width:1040px}
-.folio-reading {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:18px}
-.folio-reading .stage-preview-article {width:100%;margin-inline:auto}
-.folio-outline {border-top:2px solid var(--rt-ink);padding:10px 0}
-.folio-outline h3 {font-size:14px;margin:0 0 8px}
-.folio-outline button {display:block;width:100%;padding:5px 0;border:0;background:transparent;font-size:12px;color:var(--rt-muted);text-align:start;cursor:pointer}
-@container stage (min-width:760px) {
-  .folio-reading:has(>.folio-outline) {grid-template-columns:minmax(0,1fr) minmax(150px,210px)}
-  .folio-outline {position:sticky;top:8px;max-height:45vh;overflow:auto}
+@container (max-width: 680px) {
+  .rope-table[data-rope-active=desk] .folio-study {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-@container stage (max-width:759px) {
-  .folio-outline {grid-row:1;max-height:108px;overflow:auto}
+@container (max-width: 620px) {
+  .rope-table[data-rope-active=desk] .schedule-week-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .rope-table[data-rope-active=desk] [data-folio-day] {
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    align-items: start;
+    padding: 6px 8px;
+  }
 }
-.folio-trend {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.folio-trend .md-spark {display:block;width:min(260px,100%);height:48px;margin:6px 0;color:var(--rt-color)}
-.folio-trend .md-spark path.md-l {animation:none;stroke:var(--rt-color);stroke-dasharray:none;stroke-dashoffset:0}
-.folio-trend p,.folio-share {font-size:11px;color:var(--rt-muted)}
-.folio-share {display:block;white-space:nowrap}
+
 /* Fit the media controls in the result pane, including the short preview on narrow screens. */
 .rope-table[data-rope-active=desk] .stage-preview-doc {
-  --folio-clearance:calc(clamp(15px,2cqi,30px) + 16px);
+  --folio-clearance: calc(clamp(18px, 2.2cqi, 28px) + 16px);
 }
-.rope-table[data-rope-active=desk] .stage-preview-doc:has(>p[role=status]) {
-  --folio-clearance:calc(clamp(15px,2cqi,30px) + 62px);
+.rope-table[data-rope-active=desk] .stage-preview-doc:has(> p[role=status]) {
+  --folio-clearance: calc(clamp(18px, 2.2cqi, 28px) + 62px);
 }
 .rope-table[data-rope-active=desk] .stage-preview-doc .stage-preview-film {
-  max-block-size:clamp(128px,calc(100cqh - var(--folio-clearance)),640px);
-  object-fit:contain;
+  max-block-size: clamp(128px, calc(100cqh - var(--folio-clearance)), 640px);
+  object-fit: contain;
 }
 .rope-table[data-rope-active=desk] .stage-preview-doc .stage-preview-gallery .stage-preview-media {
-  max-block-size:clamp(96px,calc(100cqh - var(--folio-clearance) - 70px),540px);
-  object-fit:contain;
+  max-block-size: clamp(96px, calc(100cqh - var(--folio-clearance) - 70px), 540px);
+  object-fit: contain;
 }

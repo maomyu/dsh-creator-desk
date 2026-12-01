@@ -1,7 +1,6 @@
 /**
- * 视频 · 全部视频。
- *
- * 各卡片打开同一条项目对话，状态由宿主提供。
+ * 视频工作台 · 全部视频列表卡片。
+ * 各卡片打开同一条项目对话，状态与管线由宿主提供。
  */
 
 type ShelfPhase = 'review' | 'processing' | 'adopted'
@@ -16,10 +15,10 @@ type VideoCard = {
   tone: string
 }
 
-const STATUS_STYLE: Record<ShelfPhase, { fg: string; bg: string }> = {
-  review: { fg: 'var(--stage-warn)', bg: 'var(--stage-warn-soft)' },
-  processing: { fg: 'var(--stage-c-accent)', bg: 'var(--stage-c-accent-soft)' },
-  adopted: { fg: 'var(--stage-ok)', bg: 'var(--stage-ok-soft)' },
+const STATUS_CLASS: Record<ShelfPhase, string> = {
+  review: 'b-status yellow',
+  processing: 'b-status blue',
+  adopted: 'b-status lime',
 }
 
 const FILTERS: Array<{ key: 'all' | ShelfPhase; label: string }> = [
@@ -45,53 +44,48 @@ export default function VideoShelf({
   return (
     <div className="video-shelf">
       <header className="vs-head">
-        <div className="vs-filters" role="group" aria-label="按状态筛选">
+        <div className="vw-style-filters" role="group" aria-label="按状态筛选">
           {FILTERS.map((f) => (
             <button
               key={f.key}
               type="button"
-              className="vs-chip"
-              data-on={filter === f.key ? '1' : '0'}
+              className={`vw-style-filter${filter === f.key ? ' is-on' : ''}`}
               aria-pressed={filter === f.key}
               onClick={() => onFilter(f.key)}
             >
-              {f.label}
-              <b className="num">{f.key === 'all' ? videos.length : videos.filter((v) => v.phase === f.key).length}</b>
+              {f.label}{' '}
+              <span className="num">{f.key === 'all' ? videos.length : videos.filter((v) => v.phase === f.key).length}</span>
             </button>
           ))}
         </div>
       </header>
 
-      <div className="vs-grid">
-        {!shown.length && <p className="vw-muted">没有符合条件的项目。</p>}
-        {shown.map((v) => {
-          const color = v.phase ? STATUS_STYLE[v.phase] : undefined
-          return (
-            <button
-              key={v.id}
-              type="button"
-              className="vs-card"
-              onClick={() => onOpen(v.id)}
-              title={`打开《${v.title}》`}
-            >
-              <span className="vs-thumb" style={{ background: v.tone }}>
-                {v.dur && <span className="vs-dur num">{v.dur}</span>}
-                <span className="vs-kind">{v.kind}</span>
-              </span>
-              <span className="vs-meta">
-                <b className="vs-title">{v.title}</b>
-                {v.status && <span className="vs-row">
-                  <span
-                    className="vs-status"
-                    style={color ? { color: color.fg, background: color.bg } : undefined}
-                  >
+      <div className="vs-grid" style={{ marginTop: 10 }}>
+        {!shown.length && <p className="vw-muted">没有符合条件的视频项目。</p>}
+        {shown.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className="vs-card"
+            onClick={() => onOpen(v.id)}
+            title={`打开《${v.title}》`}
+          >
+            <span className="vs-thumb" style={{ background: v.tone }}>
+              {v.dur && <span className="vs-dur num">{v.dur}</span>}
+              <span className="vs-kind">{v.kind}</span>
+            </span>
+            <span className="vs-meta">
+              <b className="vs-title">{v.title}</b>
+              {v.status && (
+                <span className="vs-row">
+                  <span className={v.phase ? STATUS_CLASS[v.phase] : 'b-status neutral'}>
                     {v.status}
                   </span>
-                </span>}
-              </span>
-            </button>
-          )
-        })}
+                </span>
+              )}
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   )

@@ -58,3 +58,43 @@ test('unreadable audio task metadata preserves native ownership without guessing
   assert.deepEqual((await nativeRequest(objects, { op: 'ownership' })).bindings, saved)
   await assert.rejects(nativeRequest(objects, { op: 'index', draftId: 'a', conversationsOnly: true }), { code: 'RECORD_CORRUPT' })
 })
+
+test('legacy separation source scan persists scanned marker across restarts without blocking index', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'voice-legacy-scan-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  await writeFile(join(directory, 'native-sessions.json'), JSON.stringify({}))
+  await writeFile(join(directory, 'clone.json'), JSON.stringify({
+    narrations: [],
+    separations: [{ id: 'sep-01234567', status: 'done', source: '/tmp/a.mp4' }],
+  }))
+  const engine = { snapshot: async () => ({ projects: [], voices: [] }) }
+  const makeObjects = (reads) => {
+    const { library } = createVoiceTools({ directory, engine, defineTool: tool => tool, watchMs: 0 })
+    const ctx = {
+      on() {}, effect() {},
+      workspaceRegistry: {
+        archivedSessionIds: [],
+        resolveByPath: async () => ({ id: 'voiceSpace' }),
+        list: () => [{ id: 'ws-other', title: 'Other', sessionIds: ['s1'] }],
+      },
+      sessionPersistence: {
+        open: async (sid) => ({ read: async () => { reads.push(sid); return { events: [] } }, close: async () => {} }),
+      },
+    }
+    return { objects: new VoiceObjects(ctx, { directory, engine, library }), library }
+  }
+  const firstReads = []
+  const first = makeObjects(firstReads)
+  await first.objects.recoverSeparationSources()
+  assert.deepEqual(firstReads, ['s1'])
+  // legacySeparations still includes unowned rows for per-session receipt matching
+  assert.deepEqual(await first.library.legacySeparations(), ['sep-01234567'])
+  // unscannedLegacySeparations is now empty
+  assert.deepEqual(await first.library.unscannedLegacySeparations(), [])
+
+  // Simulating a restart with a fresh CloneBook + VoiceObjects: must not re-scan s1
+  const secondReads = []
+  const second = makeObjects(secondReads)
+  await nativeRequest(second.objects, { op: 'index', conversationsOnly: true })
+  assert.deepEqual(secondReads, [])
+})

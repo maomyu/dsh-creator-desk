@@ -1,0 +1,12 @@
+{
+  "baseRevision": 1,
+  "requestId": "correct-third-session",
+  "ops": [
+    {
+      "op": "set_fact",
+      "id": "w3",
+      "value": 22,
+      "source": "correction"
+    }
+  ]
+}

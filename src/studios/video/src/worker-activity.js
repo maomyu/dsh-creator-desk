@@ -7,10 +7,10 @@ const legacyKey = new RegExp(`^(?:${uuid}|[0-9a-f]{64})$`, 'i')
 const workbenches = { creator: '自媒体工作台', video: '视频工作台', voice: '声音工作台', image: '生图工作台' }
 const secretKey = /(?:^|[-_.])(?:key|token|secret|signature|sig|password|authorization|credential)(?:$|[-_.])|(?:access|refresh)token|apikey|x-amz|x-goog/iu
 const videoOps = {
-  reference: '读取原片镜头', analysis: '保存逐镜分析', cut: '生成剪辑版', prepare: '准备视频制作',
+  reference: '读取原片镜头', analysis: '保存逐镜分析', cut: '生成剪辑版',
   quote: '核对制作报价', build: '制作成片', render: '渲染视频', import: '导入原片',
   status: '查询视频进度', assets: '检查素材', check: '检查制作文件', edit: '调整视频剪辑',
-  start: '启动视频制作', craft: '编排镜头', get: '读取文稿',
+  start: '启动视频制作', get: '读取文稿',
 }
 const otherTools = { ask_user_question: '请用户决定', skill: '读取制作技能', video_generate: '生成视频', bash: '运行本地命令' }
 
@@ -62,7 +62,7 @@ function toolArguments(raw) {
 export function workerToolLabel(name, args) {
   if (!/^[a-zA-Z_][a-zA-Z0-9_-]{0,70}$/u.test(name ?? '')) return '工作台任务'
   if (name === 'video_generate' && args?.op === 'start') return '提交视频生成'
-  if ((name.startsWith('video_') || name === 'wanggan_studio') && Object.hasOwn(videoOps, args?.op)) return videoOps[args.op]
+  if (name.startsWith('video_') && Object.hasOwn(videoOps, args?.op)) return videoOps[args.op]
   return Object.hasOwn(otherTools, name) ? otherTools[name] : name
 }
 

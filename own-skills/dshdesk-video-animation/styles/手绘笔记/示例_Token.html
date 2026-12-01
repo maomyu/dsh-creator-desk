@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>手绘笔记 · 原生竖屏 Token 示例（1080×1920）</title>
+<!--
+  MIT License
+  Copyright (c) 2026 Dashi AI Lab（《大师的AI小灶》）
+  Vertical 1080×1920 adaptation Copyright (c) 2026 DSH Deck
+  Based on chuspeeism/dashi-animationstyle@aa620f3 (MIT).
+
+  手绘笔记（S22）原生竖屏（1080×1920）Token 完整示例：
+  - 米白格纸 + 页边涂鸦 + 墨蓝钢笔抖动线稿 + 橙色马克笔波浪线与高亮 + 笔尖追踪
+  - 段落 A（镜头 1-2）：虚线标题框「※ Prompt & Token ※」+ 手绘电脑对话窗逐字打字 + 橙笔圈泡「@提示词 = Prompt」
+  - 段落 B（镜头 3-5）：手绘呼吸机器人 AI + 裁切垫 7 道虚线剪开 2×4 纸片 Token（成都橙块/旅行墨蓝块）+ 「※ Token ※」
+  - 段落 C（镜头 6-7）：卷角翻页进手绘双栏笔记数据本 + 放大镜扫描 + 6 条橙勾共现与「正」字计数
+  - 段落 D（镜头 8）：白橡皮擦除转场 → 成都 + 旅行手绘块 + 排线粗箭头 → 虚线结论框「旅行需求」+ 手提箱 + 橙色大勾
+  - 上移米白纸面字幕带 y=1468..1672（?nosub=1 整块不画）；主体全在 x=64..940, y=186..1450。
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #f6f6ef; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #stage canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas></div>
+<script src="timeline.js"></script>
+<script src="动效部件.js"></script>
+<script>
+'use strict';
+const W = 1080, H = 1920, TAU = Math.PI * 2;
+const SAFE = { x0: 64, x1: 940, y0: 180, y1: 1450 };
+const CX = (SAFE.x0 + SAFE.x1) / 2; // 502
+const FX = CX, FY = 840;
+const SUB_BAND = { y0: 1468, y1: 1672, cy: 1570 };
+const TL = window.TL;
+const M = (k) => TL.mark(k), SH = (k) => TL.shots[k - 1];
+const NOSUB = /[?&]nosub=1/.test(location.search);
+
+const hand = (s, w = 700) => `${w} ${s}px "Hannotate SC", "HanziPen SC", "PingFang SC", sans-serif`;
+const round = (s) => `700 ${s}px "Yuanti SC", "Hannotate SC", "PingFang SC", sans-serif`;
+const en = (s) => `700 ${s}px "Arial Rounded MT Bold", "Hannotate SC", "PingFang SC", sans-serif`;
+
+const C = {
+  paper: '#f6f6ef', white: '#fcfcf8', ink: '#15192d',
+  gray: '#98999a', light: '#d4d5d3',
+  orange: '#f8711c', orangeD: '#a63d0a', orangeL: '#fde6d2',
+  A: '#f8711c', B: '#15192d',
+};
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const P = (t, a, d) => clamp((t - a) / d);
+const outC = (p) => 1 - Math.pow(1 - p, 3);
+const inOutC = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const outBack = (p, k = 1.35) => 1 + (k + 1) * Math.pow(p - 1, 3) + k * Math.pow(p - 1, 2);
+const sine = (p) => 0.5 - 0.5 * Math.cos(Math.PI * p);
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const wCache = new Map();
+function tw(s, f) { const k = f + '|' + s; let v = wCache.get(k); if (v === undefined) { g.save(); g.font = f; v = g.measureText(s).width; g.restore(); wCache.set(k, v); } return v; }
+function text(s, x, y, f, col, align = 'center', base = 'middle') { g.font = f; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+
+const EX_TEXT = TL.example.text;
+const EX_CHARS = TL.chars.filter((c) => c.cue === 2);
+const TOKENS = TL.example.tokens.map((t) => ({ t, role: t === '成都' ? 'A' : t === '旅行' ? 'B' : null }));
+const DATA_ITEMS = TL.data || [];
+
+const T_OPEN = M('打开') - 0.04;
+const T_EX0 = EX_CHARS[0]?.start ?? 2.23;
+const T_SEND = (EX_CHARS.at(-1)?.end ?? 4.26) + 0.04;
+const T_PROMPT = M('提示词') - 0.05;
+const T_PROMPT_EN = M('Prompt') - 0.04;
+const T_S3 = SH(3).start;
+const T_S4 = SH(4).start;
+const T_SPLIT = M('拆分') - 0.05;
+const T_S5 = SH(5).start;
+const T_FRAG = M('最小的语言碎片') - 0.05;
+const T_TOKEN = M('Token') - 0.05;
+const T_S6 = SH(6).start;
+const T_SEARCH = M('翻找') - 0.05;
+const T_S7 = SH(7).start;
+const T_CD = M('成都') - 0.05;
+const T_LX = M('旅行') - 0.05;
+const T_TOG = M('常常在一起出现') - 0.05;
+const T_S8 = SH(8).start;
+const T_INFER = M('推断') - 0.05;
+const T_NEED = M('旅行的需求') - 0.06;
+
+const YA = 840, YB = 2060, YC = 3300, YD = 4540;
+const CAM0 = { x: CX, y: YA, z: 1.0 };
+const CAM = [
+  [0, T_EX0 - 0.1, CX, YA, 1.02, 'sine'],
+  [T_EX0 - 0.08, T_EX0 + 0.35, CX, YA + 45, 1.12, 'inOut'],
+  [T_SEND, T_SEND + 0.45, CX, YA + 25, 1.0, 'inOut'],
+  [T_S3 - 0.12, T_S3 + 0.52, CX, YB, 1.0, 'inOut'],
+  [T_S3 + 0.54, T_S6 - 0.1, CX, YB + 25, 1.045, 'sine'],
+  [T_S6, T_S6 + 0.002, CX, YC, 1.0, 'out'], // 卷角翻页切换
+  [T_S6 + 0.04, T_S7 - 0.06, CX, YC + 12, 1.04, 'sine'],
+  [T_S7, T_TOG - 0.1, CX, YC + 18, 1.07, 'sine'],
+  [T_TOG - 0.06, T_S8 - 0.12, CX, YC, 1.0, 'out'],
+  [T_S8, T_S8 + 0.002, CX, YD, 1.0, 'out'], // 橡皮擦除切换
+  [T_S8 + 0.05, TL.duration, CX, YD + 10, 1.04, 'sine'],
+];
+function camAt(t) {
+  let c = { ...CAM0 };
+  for (const [t0, t1, x, y, z, e] of CAM) {
+    if (t <= t0) break;
+    const p = P(t, t0, t1 - t0), q = e === 'sine' ? sine(p) : e === 'out' ? outC(p) : inOutC(p);
+    c = { x: lerp(c.x, x, q), y: lerp(c.y, y, q), z: lerp(c.z, z, q) };
+  }
+  return c;
+}
+
+const PAPER_CV = document.createElement('canvas');
+let paperPat = null;
+function buildPaper() {
+  PAPER_CV.width = PAPER_CV.height = 256;
+  const x = PAPER_CV.getContext('2d'), r = mulberry32(31);
+  x.fillStyle = C.paper; x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = 'rgba(21,25,45,0.045)'; x.lineWidth = 1;
+  for (let y = 32; y < 256; y += 32) { x.beginPath(); x.moveTo(0, y); x.lineTo(256, y); x.stroke(); }
+  for (let i = 0; i < 160; i++) {
+    x.fillStyle = r() > 0.5 ? 'rgba(21,25,45,0.04)' : 'rgba(180,158,124,0.06)';
+    x.fillRect(r() * 256, r() * 256, 1.5 + r() * 2, 1.5);
+  }
+  paperPat = g.createPattern(PAPER_CV, 'repeat');
+}
+
+class Sk {
+  constructor(seed) { this.r = mulberry32(seed); this.strokes = []; this.total = 0; }
+  add(pts, col = C.ink, lw = 3.6, dash = null) {
+    let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    this.strokes.push({ pts, col, lw, dash, len }); this.total += len; return this;
+  }
+  line(x0, y0, x1, y1, col = C.ink, lw = 3.6, jit = 2.4, dash = null) {
+    const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 36)), pts = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, j = i === 0 || i === n ? 0.5 : 1;
+      pts.push([lerp(x0, x1, u) + (this.r() - 0.5) * jit * j, lerp(y0, y1, u) + (this.r() - 0.5) * jit * j]);
+    }
+    return this.add(pts, col, lw, dash);
+  }
+  rect(x, y, w, h, col = C.ink, lw = 3.6, over = 8, dash = null) {
+    this.line(x - over, y, x + w + over, y, col, lw, 2.2, dash);
+    this.line(x + w, y - over, x + w, y + h + over, col, lw, 2.2, dash);
+    this.line(x + w + over, y + h, x - over, y + h, col, lw, 2.2, dash);
+    this.line(x, y + h + over, x, y - over, col, lw, 2.2, dash);
+    return this;
+  }
+  draw(p) {
+    if (p <= 0 || !this.total) return null;
+    let rem = this.total * clamp(p), tip = null;
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const s of this.strokes) {
+      if (rem <= 0) break;
+      g.strokeStyle = s.col; g.lineWidth = s.lw;
+      if (s.dash) g.setLineDash(s.dash); else g.setLineDash([]);
+      g.beginPath(); g.moveTo(s.pts[0][0], s.pts[0][1]);
+      let left = Math.min(rem, s.len);
+      for (let i = 1; i < s.pts.length && left > 0; i++) {
+        const seg = Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]);
+        const k = Math.min(1, left / (seg || 1));
+        const nx = lerp(s.pts[i - 1][0], s.pts[i][0], k), ny = lerp(s.pts[i - 1][1], s.pts[i][1], k);
+        g.lineTo(nx, ny); tip = [nx, ny, s.col]; left -= seg;
+      }
+      g.stroke(); rem -= s.len;
+    }
+    g.restore();
+    return p < 0.99 ? tip : null;
+  }
+  at(t, t0, d) { return this.draw(outC(P(t, t0, d))); }
+}
+
+const SK_TITLE = new Sk(101).rect(SAFE.x0 + 28, YA - 580, 820, 174, C.ink, 3.6, 12, [14, 10]);
+const SK_CHAT = new Sk(102).rect(SAFE.x0 + 44, YA - 350, 788, 368, C.ink, 4, 8);
+const SK_NOTE_A = new Sk(103).rect(SAFE.x0 + 44, YA + 76, 788, 250, C.ink, 3.6, 10);
+const SK_ROBOT = new Sk(201).rect(CX - 94, YB - 530, 188, 152, C.ink, 4.2, 6).line(CX, YB - 566, CX, YB - 530, C.ink, 4);
+const SK_MAT = new Sk(202).rect(SAFE.x0 + 28, YB - 310, 820, 446, C.ink, 3.6, 10);
+const SK_BOOK = new Sk(301).rect(SAFE.x0 + 20, YC - 500, 836, 760, C.ink, 4, 8).line(CX, YC - 500, CX, YC + 260, C.gray, 2.5);
+const SK_CONCL = new Sk(401).rect(SAFE.x0 + 64, YD - 10, 748, 286, C.ink, 4.2, 12, [14, 10]);
+
+function drawTag(x, y, label, p = 1) {
+  if (p <= 0) return;
+  const f = hand(32, 700), w = tw('@' + label, f) + 32;
+  g.save(); g.beginPath(); g.rect(x - 4, y - 28, (w + 8) * clamp(p), 56); g.clip();
+  g.fillStyle = C.ink; g.beginPath(); g.roundRect(x, y - 23, w, 46, 8); g.fill();
+  text('@' + label, x + 16, y + 1, f, C.white, 'left');
+  g.restore();
+}
+function drawWavyUnder(x0, y, w, p, col = C.orange) {
+  if (p <= 0) return;
+  g.save(); g.strokeStyle = col; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath();
+  const n = Math.max(8, Math.round((w * p) / 14));
+  for (let i = 0; i <= n; i++) { const px = x0 + (w * p * i) / n, py = y + Math.sin(i * 1.45) * 4.5; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.stroke(); g.restore();
+}
+function blockQuad(x, y, w, h, col, seed) {
+  const r = mulberry32(seed);
+  g.fillStyle = col; g.beginPath();
+  g.moveTo(x - w / 2 + (r() - 0.5) * 6, y - h / 2 + (r() - 0.5) * 5);
+  g.lineTo(x + w / 2 + (r() - 0.5) * 6, y - h / 2 + (r() - 0.5) * 5);
+  g.lineTo(x + w / 2 + (r() - 0.5) * 6, y + h / 2 + (r() - 0.5) * 5);
+  g.lineTo(x - w / 2 + (r() - 0.5) * 6, y + h / 2 + (r() - 0.5) * 5);
+  g.closePath(); g.fill();
+}
+function enShadow(str, x, y, size) {
+  g.save(); g.font = en(size); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = C.ink; g.lineWidth = 2.5; g.strokeText(str, x + 4, y + 4);
+  g.fillStyle = C.ink; g.fillText(str, x, y); g.restore();
+}
+function drawPenTip(x, y, col) {
+  g.save(); g.translate(x, y); g.rotate(-0.65);
+  const isOrange = col === C.orange;
+  g.fillStyle = isOrange ? C.orange : C.ink;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(18, -10); g.lineTo(18, 10); g.closePath(); g.fill();
+  g.fillStyle = isOrange ? C.orangeL : C.white; g.strokeStyle = C.ink; g.lineWidth = 3;
+  g.fillRect(18, -12, 130, 24); g.strokeRect(18, -12, 130, 24);
+  g.fillStyle = isOrange ? C.orange : C.ink; g.fillRect(128, -12, 24, 24);
+  g.restore();
+}
+
+const DOODLES = (() => {
+  const r = mulberry32(137), out = [];
+  for (let i = 0; i < 14; i++) out.push({ x: i % 2 ? 30 + r() * 40 : 956 + r() * 74, y: 240 + i * 110, k: i % 3, s: 16 + r() * 14, ph: r() * TAU });
+  return out;
+})();
+function drawDoodles(t, camY) {
+  g.save(); g.strokeStyle = 'rgba(152,153,154,0.48)'; g.lineWidth = 2.4; g.lineCap = 'round';
+  for (const d of DOODLES) {
+    const y = ((d.y - camY * 0.35) % (H + 200) + (H + 200)) % (H + 200) - 100;
+    if (y > SUB_BAND.y0 - 30) continue;
+    g.save(); g.globalAlpha = 0.35 + 0.35 * Math.sin(t * 0.9 + d.ph); g.translate(d.x, y); g.rotate(Math.sin(t * 0.5 + d.ph) * 0.2);
+    if (d.k === 0) { g.beginPath(); g.moveTo(-d.s, 0); g.lineTo(d.s, 0); g.moveTo(0, -d.s); g.lineTo(0, d.s); g.stroke(); }
+    else if (d.k === 1) { g.beginPath(); g.arc(0, 0, d.s * 0.65, 0, TAU * 0.85); g.stroke(); }
+    else { g.strokeRect(-d.s * 0.5, -d.s * 0.5, d.s, d.s); }
+    g.restore();
+  }
+  g.restore();
+}
+
+// 段落 A：标题框 + 手绘聊天窗 + 提示词笔记卡
+function drawA(t) {
+  let tip = SK_TITLE.at(t, 0, 0.45);
+  const pT = outC(P(t, 0.1, 0.35));
+  g.save(); g.globalAlpha *= pT;
+  g.fillStyle = C.paper; g.fillRect(CX - 235, YA - 606, 470, 56);
+  enShadow('※ Prompt & Token ※', CX, YA - 576, 40);
+  text('AI 怎么读懂一句话', CX, YA - 486, round(82), C.ink);
+  g.restore();
+
+  // 手绘聊天窗口
+  g.fillStyle = C.white; g.fillRect(SAFE.x0 + 44, YA - 350, 788, 368);
+  tip = SK_CHAT.at(t, T_OPEN, 0.42) || tip;
+  if (t >= T_OPEN + 0.1) {
+    drawTag(SAFE.x0 + 70, YA - 308, 'AI 聊天框', P(t, T_OPEN + 0.1, 0.24));
+    g.fillStyle = C.paper; g.fillRect(SAFE.x0 + 76, YA - 262, 360, 52);
+    text('你好，想让我帮你做什么？', SAFE.x0 + 96, YA - 235, hand(28, 400), C.ink, 'left');
+    let typed = '';
+    for (const ch of EX_CHARS) if (t >= ch.start) typed += ch.text;
+    const sent = t >= T_SEND;
+    if (sent) {
+      g.fillStyle = C.orangeL; g.fillRect(SAFE.x0 + 186, YA - 186, 616, 72);
+      g.strokeStyle = C.orange; g.lineWidth = 3.5; g.strokeRect(SAFE.x0 + 186, YA - 186, 616, 72);
+      text(EX_TEXT, SAFE.x0 + 494, YA - 149, hand(34), C.ink);
+    }
+    g.strokeStyle = C.ink; g.lineWidth = 3; g.strokeRect(SAFE.x0 + 74, YA - 74, 594, 62);
+    text(sent ? '已发出这句话' : (typed || '在这里打字…'), SAFE.x0 + 92, YA - 42, hand(28), sent ? C.gray : C.ink, 'left');
+    g.fillStyle = C.orange; g.fillRect(SAFE.x0 + 682, YA - 74, 120, 62);
+    text('发送', SAFE.x0 + 742, YA - 42, hand(30), C.white);
+  }
+
+  // 提示词笔记框
+  if (t >= T_PROMPT - 0.15) {
+    g.fillStyle = C.white; g.fillRect(SAFE.x0 + 44, YA + 76, 788, 250);
+    tip = SK_NOTE_A.at(t, T_PROMPT - 0.12, 0.38) || tip;
+    drawTag(SAFE.x0 + 74, YA + 122, '这句话叫做', P(t, T_PROMPT - 0.05, 0.22));
+    const pP = outC(P(t, T_PROMPT, 0.34));
+    if (pP > 0) {
+      text('提示词', SAFE.x0 + 190, YA + 220, hand(82), C.ink);
+      drawWavyUnder(SAFE.x0 + 74, YA + 266, 232, pP, C.orange);
+    }
+    const pEn = outC(P(t, T_PROMPT_EN, 0.3));
+    if (pEn > 0) {
+      g.save(); g.globalAlpha *= pEn;
+      enShadow('= Prompt', SAFE.x0 + 575, YA + 222, 66);
+      g.restore();
+    }
+  }
+  return tip;
+}
+
+// 段落 B：手绘机器人 AI + 裁切垫 2×4 Token 纸片 + ※ Token ※
+function drawB(t) {
+  if (t < T_S3 - 0.3) return null;
+  let tip = null;
+  const breath = 1 + 0.014 * Math.sin(t * 2.6);
+  g.save(); g.translate(CX, YB - 378); g.scale(breath, breath); g.translate(-CX, -(YB - 378));
+  g.fillStyle = C.white; g.fillRect(CX - 94, YB - 530, 188, 152);
+  tip = SK_ROBOT.at(t, T_S3, 0.4) || tip;
+  g.fillStyle = C.orange; g.beginPath(); g.arc(CX, YB - 570, 12, 0, TAU); g.fill();
+  g.fillStyle = C.ink;
+  g.beginPath(); g.arc(CX - 36, YB - 462, 11, 0, TAU); g.arc(CX + 36, YB - 462, 11, 0, TAU); g.fill();
+  g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.arc(CX, YB - 420, 26, 0.2, Math.PI - 0.2); g.stroke();
+  g.restore();
+  drawTag(SAFE.x0 + 44, YB - 486, 'AI 收到', P(t, T_S3 + 0.1, 0.24));
+
+  // 裁切垫 + 2×4 手绘 Token 纸片
+  g.fillStyle = C.white; g.fillRect(SAFE.x0 + 28, YB - 310, 820, 446);
+  tip = SK_MAT.at(t, T_S4 - 0.1, 0.4) || tip;
+  drawTag(SAFE.x0 + 56, YB - 266, t < T_S5 ? '分词器裁切' : '最小的语言碎片', P(t, T_S4, 0.24));
+
+  const bw = 180, bh = 96, gx = 18, gy = 22;
+  const sx = CX - (4 * bw + 3 * gx) / 2, sy = YB - 186;
+  TOKENS.forEach((tok, idx) => {
+    const pTok = outBack(P(t, T_SPLIT + idx * 0.035, 0.34)); if (pTok <= 0) return;
+    const col = idx % 4, row = Math.floor(idx / 4);
+    const tx = sx + col * (bw + gx) + bw / 2, ty = sy + row * (bh + gy) + bh / 2;
+    const hop = Math.sin(Math.PI * P(t, T_FRAG + idx * 0.06, 0.26)) * 18;
+    g.save(); g.translate(tx, ty - hop); g.scale(clamp(pTok), clamp(pTok));
+    if (tok.role) {
+      blockQuad(0, 0, bw, bh, tok.role === 'A' ? C.A : C.B, 600 + idx);
+      text(tok.t, 0, 2, hand(48), C.white);
+    } else {
+      g.fillStyle = C.paper; g.fillRect(-bw / 2, -bh / 2, bw, bh);
+      g.strokeStyle = C.ink; g.lineWidth = 3.5; g.strokeRect(-bw / 2, -bh / 2, bw, bh);
+      text(tok.t, 0, 2, hand(48), C.ink);
+    }
+    g.restore();
+  });
+
+  // 镜头 5：※ Token ※
+  const pToken = outBack(P(t, T_TOKEN, 0.36));
+  if (pToken > 0) {
+    g.save(); g.translate(CX, YB + 258); g.scale(clamp(pToken), clamp(pToken));
+    enShadow('※ Token ※', 0, 0, 96);
+    drawWavyUnder(-230, 62, 460, P(t, T_TOKEN + 0.1, 0.3), C.orange);
+    g.restore();
+  }
+  return tip;
+}
+
+// 段落 C：手绘双栏笔记数据本 + 6 条橙勾共现 + 正字计数
+function drawC(t) {
+  if (t < T_S6 - 0.1) return null;
+  g.fillStyle = C.white; g.fillRect(SAFE.x0 + 20, YC - 500, 836, 760);
+  const tip = SK_BOOK.at(t, T_S6, 0.4);
+  drawTag(SAFE.x0 + 46, YC - 456, '海量数据笔记本', P(t, T_S6 + 0.06, 0.24));
+  text('P. 20,480', SAFE.x1 - 48, YC - 456, hand(28), C.gray, 'right');
+
+  const pCD = P(t, T_CD, 0.22), pLX = P(t, T_LX, 0.22), pTog = outC(P(t, T_TOG, 0.34));
+  const cw = 376, ch = 88, gx = 32, gy = 16;
+  const x0 = SAFE.x0 + 46, y0 = YC - 392;
+  DATA_ITEMS.slice(0, 12).forEach((item, idx) => {
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const x = x0 + col * (cw + gx), y = y0 + row * (ch + gy);
+    const both = item['成都'] && item['旅行'];
+    g.save(); g.globalAlpha = pTog > 0 && !both ? lerp(1, 0.3, pTog) : 1;
+    if (both && pTog > 0) { g.fillStyle = C.orangeL; g.fillRect(x - 6, y, cw + 12, ch - 8); }
+    g.strokeStyle = C.light; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + ch - 8); g.lineTo(x + cw, y + ch - 8); g.stroke();
+    const str = item.text, f = hand(34), cy = y + 38;
+    let xx = x + 44, i = 0;
+    if (both && pTog > 0) {
+      g.strokeStyle = C.orange; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x + 8, cy); g.lineTo(x + 18, cy + 12); g.lineTo(x + 34, cy - 12); g.stroke();
+    } else {
+      g.fillStyle = C.gray; g.beginPath(); g.arc(x + 18, cy, 4, 0, TAU); g.fill();
+    }
+    while (i < str.length) {
+      if (str.startsWith('成都', i) && pCD > 0) {
+        const w = tw('成都', f); blockQuad(xx + w / 2, cy, w + 10, 44, C.A, 700 + idx);
+        text('成都', xx, cy, f, C.white, 'left'); xx += w; i += 2;
+      } else if (str.startsWith('旅行', i) && pLX > 0) {
+        const w = tw('旅行', f); blockQuad(xx + w / 2, cy, w + 10, 44, C.B, 750 + idx);
+        text('旅行', xx, cy, f, C.white, 'left'); xx += w; i += 2;
+      } else {
+        const c1 = str[i], w = tw(c1, f); text(c1, xx, cy, f, C.ink, 'left'); xx += w; i += 1;
+      }
+    }
+    g.restore();
+  });
+
+  // 放大镜
+  const magA = P(t, T_SEARCH - 0.3, 0.2) * (1 - P(t, T_CD, 0.2));
+  if (magA > 0) {
+    const mx = CX + Math.sin(t * 2.8) * 220, my = YC - 100 + Math.cos(t * 2.1) * 160;
+    g.save(); g.globalAlpha *= magA; g.translate(mx, my);
+    g.strokeStyle = C.ink; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(50, 50); g.lineTo(106, 106); g.stroke();
+    g.fillStyle = 'rgba(253,230,210,0.38)'; g.beginPath(); g.arc(0, 0, 72, 0, TAU); g.fill();
+    g.strokeStyle = C.ink; g.lineWidth = 7; g.stroke();
+    g.restore();
+  }
+  if (pTog > 0) {
+    g.save(); g.globalAlpha *= pTog;
+    drawTag(SAFE.x0 + 54, YC + 332, '发现共现', 1);
+    text('「成都」和「旅行」一起出现 6 次！', SAFE.x0 + 258, YC + 332, hand(38), C.ink, 'left');
+    drawWavyUnder(SAFE.x0 + 258, YC + 362, 540, pTog, C.orange);
+    g.restore();
+  }
+  return tip;
+}
+
+// 段落 D：推断结论框 + 手提箱 + 橙色大勾
+function drawD(t) {
+  if (t < T_S8 - 0.1) return null;
+  let tip = null;
+  const pPair = outBack(P(t, T_S8 + 0.06, 0.36));
+  if (pPair > 0) {
+    g.save(); g.translate(CX - 175, YD - 310); g.scale(clamp(pPair), clamp(pPair));
+    blockQuad(0, 0, 224, 112, C.A, 801); text('成都', 0, 2, hand(62), C.white); g.restore();
+    g.save(); g.translate(CX + 175, YD - 310); g.scale(clamp(pPair), clamp(pPair));
+    blockQuad(0, 0, 224, 112, C.B, 802); text('旅行', 0, 2, hand(62), C.white); g.restore();
+    text('+', CX, YD - 310, hand(76), C.ink);
+  }
+  const pArr = outC(P(t, T_INFER, 0.36));
+  if (pArr > 0) {
+    g.strokeStyle = C.ink; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(CX, YD - 226); g.lineTo(CX, lerp(YD - 226, YD - 68, pArr)); g.stroke();
+    if (pArr > 0.65) {
+      g.beginPath(); g.moveTo(CX - 28, YD - 104); g.lineTo(CX, YD - 62); g.lineTo(CX + 28, YD - 104); g.stroke();
+    }
+    drawTag(CX + 56, YD - 148, '推断', pArr);
+  }
+
+  g.fillStyle = C.white; g.fillRect(SAFE.x0 + 64, YD - 10, 748, 286);
+  tip = SK_CONCL.at(t, T_NEED - 0.14, 0.38);
+  const pC = outBack(P(t, T_NEED - 0.06, 0.38));
+  if (pC > 0) {
+    g.fillStyle = C.paper; g.fillRect(CX - 140, YD - 38, 280, 52);
+    enShadow('※ 结论 ※', CX, YD - 12, 42);
+    // 手绘手提箱
+    g.save(); g.translate(SAFE.x0 + 186, YD + 148);
+    g.strokeStyle = C.ink; g.lineWidth = 5; g.strokeRect(-26, -74, 52, 28);
+    g.fillStyle = C.orangeL; g.fillRect(-72, -46, 144, 108); g.strokeRect(-72, -46, 144, 108);
+    g.fillStyle = C.orange; g.fillRect(-38, -46, 14, 108); g.fillRect(24, -46, 14, 108);
+    g.restore();
+
+    g.fillStyle = C.orangeL; g.fillRect(SAFE.x0 + 300, YD + 138, 390 * clamp(pC), 50);
+    text('旅行需求', SAFE.x0 + 306, YD + 136, round(92), C.ink, 'left');
+    // 橙色大勾
+    const pCk = outC(P(t, T_NEED + 0.14, 0.25));
+    if (pCk > 0) {
+      g.strokeStyle = C.orange; g.lineWidth = 14; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(SAFE.x1 - 156, YD + 128); g.lineTo(SAFE.x1 - 126, YD + 162); g.lineTo(SAFE.x1 - 68, YD + 90); g.stroke();
+    }
+  }
+  return tip;
+}
+
+const SUB_KEYS = [
+  ...(TL.highlights || []).filter((h) => h.text).map((h) => [h.text, h.role === 'B' ? 'B' : 'A']),
+  ...(TL.emphasis || []).filter(Boolean).map((w) => [w, 'ul']),
+].sort((a, b) => b[0].length - a[0].length);
+const SUB_PROTECT = [...new Set([...SUB_KEYS.map((h) => h[0]), 'Prompt', 'Token', 'AI'])].sort((a, b) => b.length - a.length);
+function subIn(c, t, d) { const k = TL.cues.indexOf(c), prev = k > 0 ? TL.cues[k - 1] : null; return prev && prev.hide >= c.show - 1e-3 ? 1 : P(t, c.show, d); }
+function splitSubLines(str, fSingle, maxW = 880, maxChars = 14) {
+  if ([...str].length <= maxChars && tw(str, fSingle) <= maxW) return [{ text: str, off: 0 }];
+  const atoms = []; let i = 0;
+  while (i < str.length) {
+    let hit = SUB_PROTECT.find((w) => str.startsWith(w, i));
+    if (!hit) { const m = str.slice(i).match(/^[A-Za-z0-9]+/); if (m) hit = m[0]; }
+    const tok = hit || [...str.slice(i)][0];
+    atoms.push({ tok, off: i }); i += tok.length;
+  }
+  let best = Math.ceil(atoms.length / 2), bestScore = 1e9;
+  for (let k = 1; k < atoms.length; k++) {
+    const a = str.slice(0, atoms[k].off), b = str.slice(atoms[k].off);
+    const score = Math.abs([...a].length - [...b].length) + Math.max(0, [...a].length - maxChars) * 6 + Math.max(0, [...b].length - maxChars) * 6;
+    if (score < bestScore) { bestScore = score; best = k; }
+  }
+  const cut = atoms[best].off;
+  return [{ text: str.slice(0, cut), off: 0 }, { text: str.slice(cut), off: cut }];
+}
+function drawSubtitle(t) {
+  if (NOSUB) return;
+  g.fillStyle = paperPat || C.paper; g.fillRect(0, SUB_BAND.y0, W, SUB_BAND.y1 - SUB_BAND.y0);
+  g.strokeStyle = C.gray; g.lineWidth = 2.5; g.setLineDash([12, 10]);
+  g.beginPath(); g.moveTo(SAFE.x0, SUB_BAND.y0 + 3); g.lineTo(SAFE.x1, SUB_BAND.y0 + 3); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = C.orange; g.fillRect(SAFE.x0, SUB_BAND.y1 - 10, SAFE.x1 - SAFE.x0, 10);
+
+  const c = TL.cueAt(t); if (!c) return;
+  const a = subIn(c, t, 0.08), str = c.text;
+  const lines = splitSubLines(str, hand(62), 880, 14);
+  const two = lines.length > 1;
+  let fs = two ? 58 : 62;
+  const maxLineW = Math.max(...lines.map((l) => tw(l.text, hand(fs))));
+  if (maxLineW > 900) fs = Math.max(50, Math.floor(fs * 900 / maxLineW));
+  const f = hand(fs);
+  const tag = new Array(str.length).fill('');
+  for (const [kw, kind] of SUB_KEYS) {
+    let j = str.indexOf(kw);
+    while (j >= 0) {
+      let free = true; for (let q = j; q < j + kw.length; q++) if (tag[q]) free = false;
+      if (free) for (let q = j; q < j + kw.length; q++) tag[q] = kind;
+      j = str.indexOf(kw, j + kw.length);
+    }
+  }
+  const ys = two ? [1526, 1608] : [SUB_BAND.cy - 2];
+  g.save(); g.globalAlpha = a;
+  lines.forEach((ln, li) => {
+    const y = ys[li], x0 = W / 2 - tw(ln.text, f) / 2;
+    let j = 0;
+    while (j < ln.text.length) {
+      let e = j + 1; while (e < ln.text.length && tag[ln.off + e] === tag[ln.off + j]) e++;
+      const s = ln.text.slice(j, e), xx = x0 + tw(ln.text.slice(0, j), f), ww = tw(s, f), k = tag[ln.off + j];
+      if (k === 'A' || k === 'B') {
+        blockQuad(xx + ww / 2, y, ww + 18, Math.round(fs * 1.18), k === 'A' ? C.A : C.B, 900 + c.id * 10 + j);
+        text(s, xx, y, f, C.white, 'left');
+      } else if (k === 'ul') {
+        text(s, xx, y, f, C.ink, 'left');
+        drawWavyUnder(xx, y + Math.round(fs * 0.56), ww, 1, C.orange);
+      } else {
+        text(s, xx, y, f, C.ink, 'left');
+      }
+      j = e;
+    }
+  });
+  g.restore();
+}
+
+let inited = false;
+function init() { if (inited) return; inited = true; buildPaper(); }
+function render(t) {
+  init();
+  动效.resetCtx(g);
+  g.fillStyle = paperPat || C.paper; g.fillRect(0, 0, W, H);
+  const cam = camAt(t);
+  const shk = 动效.shake(t, T_NEED + 0.14, { d: 0.2, amp: 8 });
+  drawDoodles(t, cam.y);
+  g.save();
+  g.beginPath(); g.rect(0, 170, W, 1300); g.clip();
+  g.setTransform(cam.z, 0, 0, cam.z, FX - cam.x * cam.z + shk.dx, FY - cam.y * cam.z + shk.dy);
+  const tip = drawA(t) || drawB(t) || drawC(t) || drawD(t);
+  if (tip) drawPenTip(tip[0], tip[1], tip[2]);
+  g.restore();
+  动效.pageTurn(g, t, [T_S6 + 0.16], { d: 0.32, paper: C.white });
+  动效.erase(g, t, [T_S8], { pre: 0.36, post: 0.22, fill: C.paper, dust: C.gray });
+  drawSubtitle(t);
+}
+
+window.DURATION = TL.duration;
+window.seek = (t) => render(t);
+window.ready = false;
+Promise.all([hand(62), round(84), en(72)].map((f) => document.fonts.load(f, '中文AI Token')))
+  .catch(() => {}).then(() => { init(); render(0); window.ready = true; });
+</script>
+</body>
+</html>

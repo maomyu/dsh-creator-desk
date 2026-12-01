@@ -1,5 +1,5 @@
 /** Native bindings identify the current studio without reading the DSH conversation journals. */
-export function studioSessionOwnership({ read, notify, dock, panelInfo, sessions, workspaces }) {
+export function studioSessionOwnership({ read, notify, dock, panelInfo, sessions, workspaces, ownerName = '' }) {
   let snapshot, pending
   const load = () => pending ||= Promise.resolve().then(read).then(next => {
     if (JSON.stringify(snapshot) !== JSON.stringify(next)) { snapshot = next; notify() }
@@ -36,6 +36,12 @@ export function studioSessionOwnership({ read, notify, dock, panelInfo, sessions
       if (previous === sid) return
       previous = sid
       if (!snapshot || (sid && !get(sid))) {
+        if (snapshot && sid && ownerName) {
+          const hidden = globalThis.__dshPluginWorkspaces
+          const ws = workspaces?.getSnapshot?.()?.items?.find(item => item.sessionIds?.includes(sid))
+          const wsOwner = ws && hidden?.get?.(ws.workspaceId)
+          if (wsOwner && wsOwner !== ownerName) return
+        }
         const busy = pending
         load().then(() => { if (busy && active && sid && dock.mounted() === sid && !get(sid)) return load() }).catch(() => {})
       }

@@ -1,6 +1,8 @@
 import { registerRelatedStudio, relatedConversation } from '../../related-navigation.js'
 import { DeskTable } from '../../../tabletop/DeskTable.jsx'
+import { useBoardTheme } from '../../../boardui/boardui-theme.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { SERVICE } from './typert.js'
 import { reuseTarget, roundAction, uncertainAdvice } from './reuse.js'
 import seedLogo from '../assets/logos/seed.png'
@@ -8,8 +10,8 @@ import minimaxLogo from '../assets/logos/minimax.svg'
 import qwenLogo from '../assets/logos/qwen.svg'
 import css from './styles.css'
 import stageCss from './stage/styles/generated.css'
-import { ImageStage } from './stage/ImageStage'
-import { generationOperation, SAY } from './stage/image-model.js'
+import { ImageStage, ImageStageTabs } from './stage/ImageStage'
+import { generationOperation, roundStatus, SAY, toSource } from './stage/image-model.js'
 import { generationSourceSessionId } from './project-origin.js'
 import { compareRecentConversations } from './recency.js'
 
@@ -89,7 +91,7 @@ const IconBookmark = p => <Svg {...p} strokeWidth="1.4"><path d="M6 3.5h8a1 1 0 
 
 function ProviderLogo({ provider, className = '' }) {
   const logo = PROVIDER_LOGOS[provider]
-  if (!logo) return <span className={`iw-logo ${className}`} aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', fontSize: 11, fontWeight: 650 }}>'fal'</span>
+  if (!logo) return <span className={cx('iw-logo iw-logo-fal', className)} aria-hidden="true">fal</span>
   return <img className={`iw-logo iw-logo-${provider} ${className}`} src={logo} alt="" draggable={false} />
 }
 
@@ -350,6 +352,7 @@ function install(ctx) {
 /* ───────────────────────── workbench ───────────────────────── */
 
 export function Workbench({ api, host }) {
+  const [dark] = useBoardTheme()
   const [app, setApp] = useState(null)
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -377,6 +380,9 @@ export function Workbench({ api, host }) {
   const [library, setLibrary] = useState(null)
   const pendingLibrary = useRef(null)
   const [stylesOpen, setStylesOpen] = useState(null)
+  const [modelsOpen, setModelsOpen] = useState(false)
+  const [modelsPos, setModelsPos] = useState(null)
+  const modelsTriggerRef = useRef(null)
   const rootRef = useRef(null)
   const scrollRef = useRef(null)
   const textareaRef = useRef(null)
@@ -442,7 +448,7 @@ export function Workbench({ api, host }) {
     return () => observer.disconnect()
   }, [api])
 
-  const loadLibrary = useCallback((refresh = false) => {
+  const loadLibrary = useCallback((refresh = false, silent = false) => {
     const pending = pendingLibrary.current
     if (pending && (!refresh || pending.refresh)) return pending.promise
     const request = { refresh }
@@ -450,17 +456,17 @@ export function Workbench({ api, host }) {
       if (result && pendingLibrary.current === request) setLibrary(result)
       return result
     }).catch(error => {
-      setNotice({ kind: 'error', text: messageFor(error) })
+      if (!silent) setNotice({ kind: 'error', text: messageFor(error) })
       return null
     }).finally(() => { if (pendingLibrary.current === request) pendingLibrary.current = null })
     pendingLibrary.current = request
     return request.promise
   }, [api])
 
-  const showStyleShelf = app?.configuredCount > 0 && session?.generations.length === 0
+  const shouldPreloadLibrary = Boolean(app && !library)
   useEffect(() => {
-    if (showStyleShelf && !library) void loadLibrary()
-  }, [showStyleShelf, library, loadLibrary])
+    if (shouldPreloadLibrary) void loadLibrary(false, true)
+  }, [shouldPreloadLibrary, loadLibrary])
 
   useEffect(() => {
     if (!notice) return undefined
@@ -979,7 +985,7 @@ export function Workbench({ api, host }) {
     window.dispatchEvent(new CustomEvent('dsh:desk:note',{detail:{sessionId:session?.id}}))
     requestAnimationFrame(()=>textareaRef.current?.focus())
   }
-  const keyState = useLatest({stepAsset,focusNote,busyOverlay:lightbox||stylesOpen})
+  const keyState = useLatest({stepAsset,focusNote,busyOverlay:lightbox||stylesOpen||modelsOpen})
 
   useEffect(() => {
     const onKey = event => {
@@ -989,7 +995,7 @@ export function Workbench({ api, host }) {
       const root = rootRef.current
       const target = event.target
       const inside = root && target instanceof Node && (root.contains(target) || target === document.body)
-      if (!inside || isTypingTarget(target) || target instanceof Element && target.closest('.rt-toolbar,.rt-rail,.rt-directory,.rt-rail-foot,button,[role=slider],audio,video')) return
+      if (!inside || isTypingTarget(target) || target instanceof Element && target.closest('.b-sidebar,.b-panel-head,.b-dir-panel,.rp-head,.rt-toolbar,.rt-rail,.rt-directory,.rt-rail-foot,button,[role=slider],audio,video')) return
       if (event.key === '/') {
         event.preventDefault()
         state.focusNote()
@@ -1007,7 +1013,7 @@ export function Workbench({ api, host }) {
 
   if (loading && !session) {
     return (
-      <div className="iw-root" ref={rootRef}>
+      <div className={cx('iw-root', 'iw-boot-shell', 'dsh-boardui', dark && 'dark')} data-theme={dark ? 'dark' : 'light'} ref={rootRef}>
         <div className="iw-boot" aria-busy="true">
           <div className="iw-boot-frame"><span /><span /><span /></div>
           <b>正在打开生图工作台</b>
@@ -1019,19 +1025,25 @@ export function Workbench({ api, host }) {
 
   if (fatal || !session || !app) {
     return (
-      <div className="iw-root" ref={rootRef}>
+      <div className={cx('iw-root', 'iw-boot-shell', 'dsh-boardui', dark && 'dark')} data-theme={dark ? 'dark' : 'light'} ref={rootRef}>
         <div className="iw-boot is-error" role="alert">
           <span className="iw-boot-code">ERR</span>
           <b>生图工作台没有打开</b>
           <p>{fatal || '工作台状态读取失败。'}</p>
-          <button className="iw-btn is-primary" type="button" onClick={() => void load()}><IconRedo size={14} />重试</button>
-          <button className="iw-btn is-ghost" type="button" onClick={()=>host.layout.selectPanel('media-desk')}>回自媒体工作台</button>
+          <div className="iw-boot-actions">
+            <button className="iw-btn is-primary" type="button" onClick={() => void load()}><IconRedo size={14} />重试</button>
+            <button className="iw-btn is-outline" type="button" onClick={()=>host.layout.selectPanel('media-desk')}>回自媒体工作台</button>
+          </div>
         </div>
       </div>
     )
   }
 
   const configured = app.configuredCount > 0
+  const stylesCount = library?.styles?.length || 0
+  const runningTaskCount = session.generations.filter(generation => roundStatus(generation) === 'running').length
+  const sessionOrigin = session.source?.url ? session.source : toSource(session.generations)
+  const hasSessionSource = Boolean(sessionOrigin?.url || sessionOrigin?.note)
   const empty = session.generations.length === 0
   const items = (app.sessions || []).map(row => {
     const item = row.id === session.id ? { ...row, title: session.title, rounds: session.rounds, images: session.images,
@@ -1064,7 +1076,7 @@ export function Workbench({ api, host }) {
     ...(!configured && globalThis.__dshMediaProviders?.open ? [{ name: 'image-providers', title: '配置生图模型', hint: '打开接口与密钥' }] : [])
   ]
   const onCommand = item => {
-    if (item.name === 'image-styles') return setStylesOpen({})
+    if (item.name === 'image-styles') { setModelsOpen(false); return setStylesOpen({}) }
     if (item.name === 'image-providers') return setSettings({ provider: null })
     if (item.name === 'image-tasks') {
       setStageTab('tasks')
@@ -1074,8 +1086,22 @@ export function Workbench({ api, host }) {
     setDraft(previous => previous.includes(item.prompt) ? previous : [previous, item.prompt].filter(Boolean).join('\n'))
     focusNote()
   }
+  const sidebarItems = [
+    {
+      id: 'styles',
+      label: '风格库',
+      icon: 'palette',
+      count: stylesCount || '',
+      active: Boolean(stylesOpen),
+      title: stylesCount ? `风格库 · ${stylesCount} 种风格` : '风格库',
+      onClick: () => {
+        setModelsOpen(false)
+        setStylesOpen(current => (current ? null : {}))
+      },
+    },
+  ]
   const config={
-    id:PANEL,name:'图片工作台',accent:'image',
+    id:PANEL,name:'生图工作台',accent:'image',
     conversations:()=>items.map(row=>({...row,sessionId:row.id,archived:Boolean(row.archivedAt),source:row.id===session.id && source ? {...source, sessionId:sourceSessionId} : row.projectOrigin,
       blank:!row.activityAt&&!row.rounds&&!row.unsent&&!row.hasReference})),
     newChat:startNewSession, openChat:chooseSession,
@@ -1083,24 +1109,79 @@ export function Workbench({ api, host }) {
     restoreChat:async row=>updateHistory(await api.archiveSession(row.id,false)),
     deleteChat:async row=>updateHistory(await api.deleteSession(row.id))
   }
+  const overlays = (
+    <>
+      {modelsOpen ? (
+        <ModelStatus
+          app={app}
+          open={modelsOpen}
+          anchorRef={modelsTriggerRef}
+          pos={modelsPos}
+          onClose={() => setModelsOpen(false)}
+          onManage={id => setSettings({ provider: id || null })}
+        />
+      ) : null}
+
+      {notice ? <Toast key={notice.text} notice={notice} onClose={() => setNotice(null)} /> : null}
+
+      {lightbox && allAssets.length ? (
+        <Lightbox
+          items={allAssets}
+          index={Math.min(lightbox.index, allAssets.length - 1)}
+          onIndex={index => setLightbox({ index })}
+          onClose={() => setLightbox(null)}
+          onExport={item => void exportAsset(item.generation, item.asset)}
+          onChoose={item => { void chooseAsset(item.generation, item.asset); setLightbox(null) }}
+        />
+      ) : null}
+
+      {stylesOpen ? (
+        <StyleLibraryModal
+          api={api}
+          library={library}
+          initial={stylesOpen}
+          current={style}
+          onReload={loadLibrary}
+          onLibrary={setLibrary}
+          onClose={() => setStylesOpen(null)}
+          onPick={item => { setStyle(item); setStylesOpen(null); requestAnimationFrame(() => textareaRef.current?.focus()) }}
+          onNotice={setNotice}
+          onCleared={name => { if (style?.name === name) setStyle(null) }}
+          onTryDraft={draft => {
+            setStylesOpen(null)
+            setStyle({ ...draft, name: '', draft: true, title: draft.title || '未保存的草稿', tags: draft.tags || [] })
+            setNotice({ kind: 'info', text: '草稿风格已放进输入框，描述一个画面试一张；满意再回风格库保存。' })
+            requestAnimationFrame(() => textareaRef.current?.focus())
+          }}
+        />
+      ) : null}
+    </>
+  )
   return <DeskTable config={config} object={current||session} sessionId={session.id}
     commands={commands} onCommand={onCommand}
+    sidebarItems={sidebarItems}
+    wideResult={true}
+    rpHeader={
+      <ImageStageTabs
+        tab={stageTab}
+        onTab={setStageTab}
+        assetCount={allAssets.length}
+        taskCount={session.generations.length}
+        runningCount={runningTaskCount}
+        hasSource={hasSessionSource}
+      />
+    }
     switchDesk={id=>host.layout.selectPanel(id)} frameRef={rootRef}
     frameProps={{className:cx('iw-root','iw-tabletop',switching&&'is-switching'),'data-wb-shell':'','data-wb-accent':'image'}}
     onSource={canOpenSource?()=>openSourceConversation(source,sourceSessionId):undefined} sourceLabel={source?.title}
     result={<section className="iw-tabletop-stage">
-      <div className="iw-tabletop-tools">
-          <ModelStatus app={app} onManage={id => setSettings({ provider: id || 'seedream' })} />
-          <button className="iw-btn is-ghost" type="button" onClick={() => setStylesOpen({})} title="风格库">
-            <IconPalette size={15} /><span className="iw-hide-sm">风格库</span>
-          </button>
-      </div>
       <aside className="iw-display" aria-label="图片成果">
         <ImageStage
           session={session}
           refs={refs}
           tab={stageTab}
           onTab={setStageTab}
+          showTabs={false}
           actions={stageActions}
           assets={<div className="iw-insp">
           <Inspector
@@ -1230,90 +1311,47 @@ export function Workbench({ api, host }) {
         </section>}
     extras={<>
       <span className="iw-reference-status" role="status">{refs.length ? `当前对话有 ${refs.length} 张参考图` : ''}</span>
-      {notice ? <Toast key={notice.text} notice={notice} onClose={() => setNotice(null)} /> : null}
-
-      {lightbox && allAssets.length ? (
-        <Lightbox
-          items={allAssets}
-          index={Math.min(lightbox.index, allAssets.length - 1)}
-          onIndex={index => setLightbox({ index })}
-          onClose={() => setLightbox(null)}
-          onExport={item => void exportAsset(item.generation, item.asset)}
-          onChoose={item => { void chooseAsset(item.generation, item.asset); setLightbox(null) }}
-        />
-      ) : null}
-
-
-      {stylesOpen ? (
-        <StyleLibraryModal
-          api={api}
-          library={library}
-          initial={stylesOpen}
-          current={style}
-          onReload={loadLibrary}
-          onLibrary={setLibrary}
-          onClose={() => setStylesOpen(null)}
-          onPick={item => { setStyle(item); setStylesOpen(null); requestAnimationFrame(() => textareaRef.current?.focus()) }}
-          onNotice={setNotice}
-          onCleared={name => { if (style?.name === name) setStyle(null) }}
-          onTryDraft={draft => {
-            setStylesOpen(null)
-            setStyle({ ...draft, name: '', draft: true, title: draft.title || '未保存的草稿', tags: draft.tags || [] })
-            setNotice({ kind: 'info', text: '草稿风格已放进输入框，描述一个画面试一张；满意再回风格库保存。' })
-            requestAnimationFrame(() => textareaRef.current?.focus())
-          }}
-        />
-      ) : null}
+      {rootRef.current?.isConnected ? createPortal(overlays, rootRef.current) : overlays}
     </>}/>
 
 }
 
-/* ───────────────────────── top bar ───────────────────────── */
+/* ───────────────────────── model status popover ───────────────────────── */
 
-function ModelStatus({ app, onManage }) {
-  const [open, setOpen] = useState(false)
-  const anchor = useRef(null)
+function ModelStatus({ app, open, anchorRef, pos, onClose, onManage }) {
   const pop = useRef(null)
-  useDismiss(open, () => setOpen(false), [anchor, pop])
+  useDismiss(open, onClose, [anchorRef, pop])
   const count = app.configuredCount
+  const style = pos ? { top: pos.top, left: pos.left } : undefined
   return (
-    <div className="iw-pop-anchor" ref={anchor}>
-      <button
-        className={cx('iw-status', count === 0 && 'is-empty', open && 'is-open')}
-        type="button"
-        onClick={() => setOpen(value => !value)}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-      >
-        <span className="iw-status-dots" aria-hidden="true">
-          {PROVIDER_IDS.map(id => <i key={id} className={app.providers?.[id]?.configured ? 'is-on' : ''} />)}
+    <div className="iw-pop iw-status-pop is-sidebar-pop" style={style} ref={pop} role="dialog" aria-label="模型与密钥">
+      <div className="iw-pop-head">
+        <span className="iw-eyebrow">模型与密钥</span>
+        <span className={cx('b-status', count > 0 ? 'lime' : 'yellow', 'num')}>
+          {count}/{PROVIDER_IDS.length} 已连接
         </span>
-        <span className="iw-status-text">{count === 0 ? '未连接模型' : `${count} / ${PROVIDER_IDS.length} 模型`}</span>
+        <button className="iw-btn is-ghost is-icon is-xs" type="button" onClick={onClose} aria-label="关闭模型面板">
+          <IconClose size={13} />
+        </button>
+      </div>
+      {PROVIDER_IDS.map(id => {
+        const info = app.providers?.[id]
+        const on = Boolean(info?.configured)
+        return (
+          <button key={id} type="button" className="iw-status-row" onClick={() => { onClose(); onManage(id) }}>
+            <span className={cx('iw-dot', on ? 'is-ok' : 'is-idle')} />
+            <span className="iw-status-name">
+              <b>{info?.product || PROVIDER_LABELS[id]}</b>
+              <span>{(info?.maxRefs ?? REF_FALLBACK[id]) ? `参考图 ≤ ${info?.maxRefs ?? REF_FALLBACK[id]}` : '仅文生图'}</span>
+            </span>
+            <ProviderLogo provider={id} />
+            <span className={cx('iw-status-state', on && 'is-on')}>{on ? '已连接' : '去连接'}</span>
+          </button>
+        )
+      })}
+      <button type="button" className="iw-pop-foot iw-pop-link" onClick={() => { onClose(); onManage(null) }}>
+        <IconLock size={12} />密钥统一在「设置 → 接口与密钥」管理<IconRight size={11} />
       </button>
-      {open ? (
-        <div className="iw-pop iw-status-pop" ref={pop} role="dialog" aria-label="已接入模型">
-          <div className="iw-pop-head">
-            <span className="iw-eyebrow">已接入模型</span>
-            <span className="iw-mono-sm">{count}/{PROVIDER_IDS.length}</span>
-          </div>
-          {PROVIDER_IDS.map(id => {
-            const info = app.providers?.[id]
-            const on = Boolean(info?.configured)
-            return (
-              <button key={id} type="button" className="iw-status-row" onClick={() => { setOpen(false); onManage(id) }}>
-                <span className={cx('iw-dot', on ? 'is-ok' : 'is-idle')} />
-                <span className="iw-status-name">
-                  <b>{info?.product || PROVIDER_LABELS[id]}</b>
-                  <span>{(info?.maxRefs ?? REF_FALLBACK[id]) ? `参考图 ≤ ${info?.maxRefs ?? REF_FALLBACK[id]}` : '仅文生图'}</span>
-                </span>
-                <ProviderLogo provider={id} />
-                <span className={cx('iw-status-state', on && 'is-on')}>{on ? '已连接' : '去连接'}</span>
-              </button>
-            )
-          })}
-          <button type="button" className="iw-pop-foot iw-pop-link" onClick={() => { setOpen(false); onManage(null) }}><IconLock size={12} />密钥统一在「设置 → 接口与密钥」管理<IconRight size={11} /></button>
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -1342,7 +1380,7 @@ function Welcome({ app, onConfigure, onStarter, library, onStyle }) {
             ))}
           </div>
         ) : (
-          <button className="iw-btn is-ghost" type="button" onClick={() => onConfigure()}>打开接口与密钥</button>
+          <button className="iw-btn is-primary" type="button" onClick={() => onConfigure()}>打开接口与密钥</button>
         )}
 
         {configured && shelf.length ? (
@@ -1590,7 +1628,7 @@ function Composer({
           <div className="iw-context">
             {anchorAsset ? (
               <div className={cx('iw-anchor', editIntent && 'is-edit')}>
-                <img src={anchorAsset.url} alt="" />
+                <img src={anchorAsset.url} alt="" loading="lazy" decoding="async" />
                 <span className="iw-anchor-text">
                   <b>{editIntent ? `局部修改 ${anchorAsset.label}` : `已选 ${anchorAsset.label}`}</b>
                   <span>{editIntent ? '只改你指出的地方，出 1 张' : '说「改…」就会基于它修改'}</span>
@@ -1602,7 +1640,7 @@ function Composer({
             ) : null}
             {refs.map(ref => (
               <div className="iw-ref" key={ref.id} title={ref.name} data-iw-reference={ref.assetId ? ref.id : undefined}>
-                <img src={ref.url} alt={ref.name} />
+                <img src={ref.url} alt={ref.name} loading="lazy" decoding="async" />
                 {ref.label ? <span className="iw-ref-label">{ref.label}</span> : null}
                 <button type="button" onClick={() => onRemoveReference(ref.id)} aria-label={`移除 ${ref.name}`}><IconClose size={10} /></button>
               </div>
@@ -1849,14 +1887,14 @@ function ReferenceShelf({ references, outputs, refs, onReference, onSelect }) {
         const added = refs.some(ref => ref.assetId === asset.id)
         return <button key={asset.id} type="button" title={asset.label} data-iw-added={added || undefined}
           aria-label={`${added ? '已在参考图' : '用作参考图'} ${asset.label}`} onClick={() => onReference(asset)}>
-          <img src={asset.url} alt="" loading="lazy" />
+          <img src={asset.url} alt="" loading="lazy" decoding="async" />
         </button>
       })}
     </div>}
     {pictures.length > 0 && <div role="group" aria-label="相关对话的图">
       {pictures.map(({ generation, asset }) => <button key={asset.id} type="button" title={generation.userText}
         aria-label={`预览关联图 ${asset.label}`} onClick={() => onSelect(generation, asset)}>
-        <img src={asset.url} alt="" loading="lazy" />
+        <img src={asset.url} alt="" loading="lazy" decoding="async" />
       </button>)}
     </div>}
   </details>
@@ -1938,7 +1976,7 @@ function Inspector({ generation, asset, parentAsset, narrow, onSelect, onExport,
           ) : (
             <Proof ratio={ratio}>
               <button className="iw-proof-img" type="button" onClick={onOpen} aria-label={`放大查看 ${asset.label}`}>
-                <img key={asset.id} src={asset.url} alt={`${generationOperation(generation)} 成片 ${asset.label}`} draggable={false} />
+                <img key={asset.id} src={asset.url} alt={`${generationOperation(generation)} 成片 ${asset.label}`} decoding="async" draggable={false} />
                 <span className="iw-proof-zoom" aria-hidden="true"><IconExpand size={15} /></span>
               </button>
             </Proof>
@@ -1969,7 +2007,7 @@ function Inspector({ generation, asset, parentAsset, narrow, onSelect, onExport,
                     aria-pressed={item.id === asset.id}
                     title={`选择 ${item.label}`}
                   >
-                    <img src={item.url} alt="" draggable={false} />
+                    <img src={item.url} alt="" loading="lazy" decoding="async" draggable={false} />
                     <span>{item.label}</span>
                   </button>
                 ))}
@@ -2208,7 +2246,7 @@ function DetailCompare({ before, after, ratio, load }) {
           onKeyDown={nudge}
           aria-label="选择要对比的位置：点一下，或用方向键移动"
         >
-          <img src={after.url} alt="" draggable={false} />
+          <img src={after.url} alt="" loading="lazy" decoding="async" draggable={false} />
           <i aria-hidden="true" />
         </button>
         <p>
@@ -2243,8 +2281,8 @@ function CompareSlider({ before, after, words = ['改前', '改后'] }) {
       onPointerUp={() => { dragging.current = false }}
       onPointerCancel={() => { dragging.current = false }}
     >
-      <img className="iw-compare-after" src={after.url} alt={`${words[1]} ${after.label}`} draggable={false} />
-      <img className="iw-compare-before" src={before.url} alt={`${words[0]} ${before.label}`} draggable={false} />
+      <img className="iw-compare-after" src={after.url} alt={`${words[1]} ${after.label}`} decoding="async" draggable={false} />
+      <img className="iw-compare-before" src={before.url} alt={`${words[0]} ${before.label}`} decoding="async" draggable={false} />
       <span className="iw-compare-tag is-before">{words[0]} {before.label}</span>
       <span className="iw-compare-tag is-after">{words[1]} {after.label}</span>
       <div
@@ -2340,7 +2378,7 @@ function Lightbox({ items, index, onIndex, onClose, onExport, onChoose }) {
         </div>
       </div>
       <div className="iw-lb-stage" onClick={event => { if (event.target === event.currentTarget) onClose() }}>
-        <img key={asset.id} src={asset.url} alt={`${operation} ${asset.label}`} draggable={false} />
+        <img key={asset.id} src={asset.url} alt={`${operation} ${asset.label}`} decoding="async" draggable={false} />
         <button className="iw-lb-nav is-prev" type="button" onClick={() => go.current(-1)} disabled={index === 0} aria-label="上一张"><IconLeft size={20} /></button>
         <button className="iw-lb-nav is-next" type="button" onClick={() => go.current(1)} disabled={index === items.length - 1} aria-label="下一张"><IconRight size={20} /></button>
       </div>
@@ -2360,6 +2398,8 @@ function ModalShell({ className, labelledBy, onClose, children }) {
   )
 }
 
+
+const SWATCH_TONES = ['#e7e5e4', '#dbeafe', '#e0e7ff', '#ede9fe', '#fce7f3', '#fef3c7', '#dcfce7', '#cffafe']
 
 function toneFor(name) {
   let hash = 0
@@ -2601,7 +2641,7 @@ function StyleLibraryModal({ api, library, initial, current, onReload, onLibrary
             {detail.refs?.length ? (
               <div className="iw-style-block">
                 <span className="iw-eyebrow">风格参考图 · 随请求发送</span>
-                <div className="iw-style-refs">{detail.refs.map((url, index) => <img key={index} src={url} alt={`参考 ${index + 1}`} />)}</div>
+                <div className="iw-style-refs">{detail.refs.map((url, index) => <img key={index} src={url} alt={`参考 ${index + 1}`} loading="lazy" decoding="async" />)}</div>
               </div>
             ) : null}
             <div className="iw-style-actions">
@@ -2856,7 +2896,7 @@ function StyleStudio({ api, seed, onBack, onSaved, onTry, onUse, onNotice }) {
         {thread.sources?.length ? (
           <div className="iw-studio-sources">
             {thread.sources.map(item => (
-              <figure key={item.id}><img src={item.url} alt={`来源 ${item.label}`} /><figcaption>{item.label}</figcaption></figure>
+              <figure key={item.id}><img src={item.url} alt={`来源 ${item.label}`} loading="lazy" decoding="async" /><figcaption>{item.label}</figcaption></figure>
             ))}
             <span>从这{thread.sources.length > 1 ? `${thread.sources.length} 张` : '张'}成片提炼</span>
           </div>

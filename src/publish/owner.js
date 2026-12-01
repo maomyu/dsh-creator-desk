@@ -9,7 +9,7 @@ const delegated = agent => agent?.session?.header?.origin === 'subagent'
 // ask_user_question. DS Bot's web/paired-IM cards emit ask_user with no origin.
 // Validate the producer's complete envelope; answer strings cannot change it.
 // This remains a contract among trusted in-process plugins, not isolation.
-const nativeQuestionReply = message => {
+export const nativeQuestionReply = message => {
   const source = message?.source
   if (source?.kind !== 'user-question-reply' || source.outcome !== 'answered'
     || typeof source.callId !== 'string' || source.callId.length === 0

@@ -1,4 +1,4 @@
-import {run,executable} from './talking-head/process.js'
+import {run,executable} from './process.js'
 export function parseSrt(text) {
   const time=s=>s.split(':').reduce((v,n)=>v*60+Number(n.replace(',','.')),0)
   return String(text).trim().split(/\r?\n\s*\r?\n/).flatMap(cue=>{

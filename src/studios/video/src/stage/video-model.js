@@ -7,31 +7,16 @@ const TONES = [
   'linear-gradient(150deg,#28221f 0%,#453c33 58%,#938577 100%)',
 ]
 const toneOf = index => TONES[index % TONES.length]
-const kinds = { clip: '口播', remake: '复刻', project: '视频项目' }
-const categories = ['口播包装', '知识干货', '生活种草']
+const kinds = { clip: '实录剪辑', remake: '一比一复刻', project: '讲解动画' }
 
 export function stageShelf(objects) {
-  return objects.filter(object => kinds[object?.kind]).map((object, index) => ({
+  return objects.filter(object => kinds[object?.kind] || object?.pipelineLabel).map((object, index) => ({
     id: object.id,
     title: object.title,
-    kind: kinds[object.kind],
+    kind: object.pipelineLabel || kinds[object.kind] || '视频',
     dur: String(object.detail || '').match(/\d+:\d{2}/u)?.[0] || '',
     status: object.status,
     phase: object.phase,
     tone: toneOf(index),
   }))
-}
-
-export function stageStyles(styles) {
-  return {
-    styles: styles.map((style, index) => ({
-      id: String(style.id ?? index),
-      name: style.name || `画风 ${index + 1}`,
-      category: categories[index % categories.length],
-      note: style.definition || style.familyName || '',
-      cover: typeof style.preview === 'string' ? style.preview : '',
-      tone: toneOf(index),
-      ink: index % 3 === 0 ? 'dark' : 'light',
-    })),
-  }
 }

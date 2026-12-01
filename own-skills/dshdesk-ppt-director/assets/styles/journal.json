@@ -1,0 +1,25 @@
+{
+  "id": "journal",
+  "version": 1,
+  "name": "当代刊物",
+  "family": "编辑出版",
+  "colors": {
+    "paper": "FAF1E9",
+    "ink": "382E31",
+    "accent": "A44359",
+    "muted": "76676A",
+    "line": "E8D4CC",
+    "panel": "FFF9F2"
+  },
+  "fonts": {
+    "display": "Songti SC",
+    "body": "PingFang SC",
+    "number": "Arial"
+  },
+  "direction": "用编辑式裁切和题注形成主次，留出呼吸空间。",
+  "artDirection": {
+    "typography": "从原话或场景里提取短标题，按呼吸停顿分行；关键引语可获得整页空间。",
+    "imagery": "以人物或现场的可观察瞬间组织照片，裁切后保留视线方向。",
+    "motion": "使用人物与细节之间的切换推进报道，遇到关键原话停留。"
+  }
+}

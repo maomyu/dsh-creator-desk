@@ -1,9 +1,0 @@
-{
-  "applyExit": 0,
-  "buildExit": 0,
-  "parentUnchanged": true,
-  "source": "magazine",
-  "output": "magazine-stack",
-  "system": "C05",
-  "scope": "actual independent revision + formal unified build; no encoded-video claim"
-}

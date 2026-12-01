@@ -1,26 +1,26 @@
 import {homedir} from 'node:os'
 import {attachedClip} from './clip-attachment.js'
 import {basename,extname,join} from 'node:path'
-import {readFile,stat} from 'node:fs/promises'
+import {readFile,realpath,stat} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {defineTool} from '@deepseek-ai/dsh-tools'
 import {adoptedBuild,runProjectFilm} from './project-production.js'
 import {projectAnalysis} from './project-analysis.js'
-import {clipQuote,existingCutReceipt,queueCut,runClipFilm} from './clip-production.js'
-import {filmDetail} from './talking-head/films.js'
+import {existingCutReceipt,queueCut} from './clip-production.js'
 import {clipStatus} from './clip-status.js'
 import {ObjectJobs,jobKey,assertAnalysisIntent} from './object-jobs.js'
-import {NativeObjects,clipVersions,projectKey} from './native-objects.js'
+import {NativeObjects,classifyPipeline,clipVersions,inspectProjectMarkers,projectKey} from './native-objects.js'
 import {embeddedTranscript} from './clip-captions.js'
-import {buildVideoPath,readChunk,listBuilds} from './hypit-films.js'
+import {buildVideoPath,LOCAL_VIDEO_PREFIX,projectLocalVideos,readChunk,resolveLocalVideo,listBuilds} from './hypit-films.js'
 import {summarizeEvents} from './session-access.js'
-import {quoteConfirmation,quoteDecision,quoteReport} from './video-card.js'
 import {quoteContinuation,remakeDecision} from './video-tools.js'
 import {cardText} from './shell/card-policy.js'
 import {confirmedFootage,currentUserText,requireProjectIntent,saveScanRoots,workbenchAssets} from './workbench-actions.js'
 import {mediaDeskOrNull,requireMediaDesk} from './media-desk.js'
 import {videoShotReview} from './video-shot-review.js'
 import {createGenerationTool, GENERATION_JOB, generatedVersions, generatedVideo, isGeneratedVersion, runGeneration} from './video-generation.js'
+import {animationStyles} from './animation-styles.js'
+import {readProjectQa,scanFootageQa} from './qa-reader.js'
 
 const desk=()=>requireMediaDesk()
 const stamp=(title,summary,id,part)=>({card:{title,summary,by:'视频工作台'},statusKey:id+':'+part,show:{kind:'video',id,part}})
@@ -35,14 +35,35 @@ async function availableFile(file) {
 // pick up local tool diagnostics once the FFmpeg and ASR probes finish.
 function clipDiagnostics(host) {
   const cached = host.clipEnvironment
-  if (cached && (cached.pending || Date.now() - cached.at < 60000)) return cached
+  const ttl = cached?.value?.ffmpeg?.ok && cached?.value?.asr?.ok ? 600_000 : 60_000
+  if (cached && (cached.pending || Date.now() - cached.at < ttl)) return cached
   const check = { at: Date.now(), pending: true, value: cached?.value }
   host.clipEnvironment = check
   Promise.resolve().then(() => host.clips.environment()).then(
-    value => { check.value = value },
+    value => { check.value = value; check.at = Date.now() },
     () => { check.value = null },
   ).finally(() => { check.pending = false })
   return check
+}
+
+function buildEditSummary(project, versions) {
+  const deletedSet = new Set(project.deleted || [])
+  const origDuration = Number(project.duration) || 0
+  const cutSeconds = Number((project.transcript || []).reduce(
+    (sum, line, index) => sum + (deletedSet.has(index) ? Math.max(0, (line.end || 0) - (line.start || 0)) : 0),
+    0,
+  ).toFixed(3))
+  const editedDuration = Number(Math.max(0, origDuration - cutSeconds).toFixed(3))
+  const hasWords = Boolean((project.transcript || []).some(line => Array.isArray(line.words) && line.words.length > 0))
+  const latestCut = versions.filter(version => !version.full && version.id !== 'original').at(-1)
+  return {
+    origDuration,
+    editedDuration,
+    deletedCount: deletedSet.size,
+    cutSeconds,
+    hasWords,
+    roughCutPath: latestCut?.file || '',
+  }
 }
 
 async function clipView(host,object,project,sessionId) {
@@ -55,11 +76,12 @@ async function clipView(host,object,project,sessionId) {
 
 async function projectView(host,object,sessionId) {
   const mediaDesk=mediaDeskOrNull()
-  const [draft,builds,adopted,reference,generated]=await Promise.all([
+  const [draft,builds,adopted,reference,generated,localVideos]=await Promise.all([
     object.draftId ? mediaDesk?.draft(object.draftId) : null,
     listBuilds(object.path), adoptedBuild(host,object),
     object.draftId ? mediaDesk?.remakeSource(object.draftId,object.platform,'reference').catch(()=>null) : null,
     generatedVersions(host.native.base,object,sessionId),
+    projectLocalVideos(object.path),
   ])
   const plan=draft?.plans?.[object.platform]
     || await readFile(join(object.path,'notes','remake-plan.json'),'utf8').then(JSON.parse).catch(()=>null)
@@ -71,7 +93,10 @@ async function projectView(host,object,sessionId) {
     file:join(build.dir,build.video.rel),adopted:build.id===adoptedId,createdAt:Date.parse(build.finishedAt) || 0,
   }))
   versions.push(...generated)
-  if(generated.length)versions.sort((a,b)=>a.createdAt-b.createdAt)
+  const knownFiles=new Set((await Promise.all([...versions.map(v=>v.file),reference?.file].filter(Boolean).map(f=>realpath(f).catch(()=>f)))).filter(Boolean))
+  const uniqueLocal=localVideos.filter(item=>!knownFiles.has(item.file))
+  versions.push(...uniqueLocal)
+  if(generated.length || uniqueLocal.length)versions.sort((a,b)=>a.createdAt-b.createdAt)
   const hasReference=await availableFile(reference?.file)
   const stage=production?.stage
   const pending=host.objectJobs?.pendingKind(object,sessionId) || host.objectJobs?.pendingKind(object,undefined,GENERATION_JOB)
@@ -90,7 +115,8 @@ async function projectView(host,object,sessionId) {
   else progress={status:hasReference?'原片已导入':'待制作'}
   if(hasReference)versions.unshift({id:'original',label:'原片',file:reference.file,duration:draft?.refs?.[object.platform]?.duration})
   const review=videoShotReview(plan,draft?.refs?.[object.platform],draft?.media,object.platform)
-  return {plan,review,versions,reference:hasReference,...progress}
+  const way=draft?.kinds?.[object.platform]?.way
+  return {plan,review,versions,reference:hasReference,hasBuilds:films.length>0,hasGenerated:generated.length>0,way,...progress}
 }
 
 export async function analyzeStep(job,host) {
@@ -114,6 +140,7 @@ export async function analyzeStep(job,host) {
   if(!remake?.running && !remake?.question)throw Error('本次分析已经结束，但没有产出可用的逐镜方案。')
   return null
 }
+
 export function installNativeVideo(host,base) {
   const native=new NativeObjects(host,base,()=>[editTool(host),createGenerationTool(defineTool,host)])
   host.native=native
@@ -121,13 +148,17 @@ export function installNativeVideo(host,base) {
   const jobs=new ObjectJobs(join(base,'object-jobs'),async job=>{
     if(job.kind===GENERATION_JOB)return runGeneration(host,job)
     if(job.kind==='project-film')return runProjectFilm(job,globalThis.__dshVideoWorkbenchHost)
-    if(job.kind==='film')return runClipFilm(job,host)
     if(job.kind==='analysis')return analyzeStep(job,desk())
     if(job.kind==='remake-quote')return quoteContinuation(job.input,desk(),job)
     const {projectId,revision}=job.input
     const input={op:job.kind==='cut'?'render':job.kind,projectId,revision,operationId:job.id}
     if(!job.child){
-      const res=await host.clips.dispatch(input)
+      const res=await host.clips.store.start(
+        input,
+        job.kind==='cut'
+          ? (project,jobSignal,log)=>host.clips.store.render(project,jobSignal,log)
+          : (project,jobSignal,log)=>host.clips.store.transcribe(project,jobSignal,log),
+      )
       job.child=res.job.id
     }
     const {job:state}=await host.clips.store.job({projectId,jobId:job.child})
@@ -166,6 +197,7 @@ export function installNativeVideo(host,base) {
   jobs.recovered.catch(e=>host.ctx.logger.warn(e.message))
   return native
 }
+
 export async function queueAnalysis(host,input,sid,callId) {
   const admissions=host.analysisAdmissions ||= new Map()
   const key=jobKey(input.draftId,input.platform)
@@ -186,23 +218,27 @@ export async function queueAnalysis(host,input,sid,callId) {
   admissions.set(key,{input,sid,work})
   try{return await work}finally{admissions.delete(key)}
 }
+
 export async function queueRemakeQuote(host,input,sid) {
   const {draftId,platform,preparationId,attempt,quoteOnly,creatorOrigin}=input
   if(!sid || !draftId || !preparationId || !['douyin','xiaohongshu'].includes(platform))throw Error('找不到本次报价的对话或制作版本。')
   return host.objectJobs.start('remake-quote',jobKey(draftId,platform,preparationId,sid,attempt||''),{draftId,platform,preparationId,
     ...(quoteOnly===true&&{quoteOnly:true}),...(creatorOrigin===true&&{creatorOrigin:true})},sid)
 }
+
 function editTool(host){
-  return defineTool({name:'video_edit',description:'操作当前视频对象。assets 列当前作品使用的素材；roots 保存用户在当轮明示的扫描目录；new_project 按用户的标题和简报新建 Hypit 项目；import 导入口播附件（用户需明确说明是自己拍的、拥有使用权或已获授权）；get 读逐句；edit 删句或恢复（句号从1开始），cut 只在用户明确要出剪辑版时调用，可以同时传 lines 和 action 来删句并输出；复刻项目用 reference 读原片镜头表，analysis 用 request 参数提交已完成的原始分析 JSON。transcribe 后台生成逐句。style 设置已有画风；prepare 建立本地整片工程，craft 编排，quote 核实本地渲染报价，只有得到用户确认后 start 制作整片。任务返回后立即结束本轮，宿主做好会通知。',
-    parameters:{title:{type:'string',description:'新建 Hypit 项目的名称'},brief:{type:'string',description:'新项目的用户简报'},roots:{type:'array',items:{type:'string'},description:'只填用户当轮写出的目录路径'},op:{type:'string',required:true,enum:['assets','roots','new_project','import','get','edit','cut','transcribe','style','prepare','quote','start','craft','reference','analysis']},quoteId:{type:'string',description:'本版报价返回的内部标识'},quoteOnly:{type:'boolean',description:'用户只询价时填 true'},confirmed:{type:'boolean',description:'本次报价已由用户明确确认'},request:{type:'string',description:'craft 的 JSON 请求，仅当前口播工程。可用 context/read_skill/read_file/write_file/styles/art_style/image_use 及 studio 的 compile/check/scope/revise/select-orchestration 等编排操作'},file:{type:'string',description:'用户发来的视频绝对路径'},action:{type:'string',description:'cut 表示删除；restore 表示恢复',enum:['cut','restore']},lines:{type:'array',items:{type:'integer'},description:'第几句，从1起'},styleId:{type:'string'}},
+  return defineTool({name:'video_edit',description:'操作当前视频对象。assets 列当前作品使用的素材；roots 保存用户在当轮明示的扫描目录；new_project 按用户的标题和简报新建 Hypit 项目；import 导入实录原片附件（口播或录屏，用户需明确说明是自己拍的、拥有使用权或已获授权）；get 读逐句文稿；edit 删句或恢复（句号从1开始）；cut 只在用户明确要出粗剪版时调用，可以同时传 lines 和 action 来删句并输出；transcribe 后台生成带字级时间戳的逐句文稿；复刻项目用 reference 读原片镜头表，analysis 用 request 参数提交已完成的原始分析 JSON。任务返回后立即结束本轮，宿主做好会通知。',
+    parameters:{title:{type:'string',description:'新建 Hypit 项目的名称'},brief:{type:'string',description:'新项目的用户简报'},roots:{type:'array',items:{type:'string'},description:'只填用户当轮写出的目录路径'},op:{type:'string',required:true,enum:['assets','roots','new_project','import','get','edit','cut','transcribe','reference','analysis']},confirmed:{type:'boolean',description:'用户已明确确认本次新建或导入意图'},request:{type:'string',description:'analysis 提交的复刻原片分析 JSON 字符串'},file:{type:'string',description:'用户发来的视频绝对路径'},action:{type:'string',description:'cut 表示删除；restore 表示恢复',enum:['cut','restore']},lines:{type:'array',items:{type:'integer'},description:'第几句，从1起'}},
     output:{schema:{type:'string'},render:(_,s)=>[{type:'text',text:s}]},async execute(a,exec){
       try{
         const sid=exec.agent?.session?.id
         const object=host.native.sessions[sid]
         if(!object||object.kind==='archive')throw Error('请在可编辑的视频对象会话中操作。')
-        if(a.op==='new_project'||a.op==='import')requireProjectIntent(a.confirmed,exec.agent.session.snapshotEvents())
+        let cachedEvents
+        const sessionEvents=()=>cachedEvents ??= exec.agent.session.snapshotEvents()
+        if(a.op==='new_project'||a.op==='import')requireProjectIntent(a.confirmed,sessionEvents())
         if(a.op==='roots'){
-          const request=currentUserText(exec.agent.session.snapshotEvents())
+          const request=currentUserText(sessionEvents())
           const roots=await saveScanRoots(host,a.roots,request)
           return JSON.stringify({roots,card:{title:'扫描目录已保存',summary:'已更新 '+roots.length+' 个目录。',by:'视频工作台'}})
         }
@@ -220,7 +256,7 @@ function editTool(host){
         }
         if(['reference','analysis'].includes(a.op))return JSON.stringify(await projectAnalysis(object,desk(),a.op,a.request))
         if(a.op==='import'){
-          const events=exec.agent.session.snapshotEvents()
+          const events=sessionEvents()
           const file=attachedClip(events,a.file,process.env.DSH_HOME || join(homedir(),'.dsh'))
           if(!confirmedFootage(events))throw Error('请在对话里确认这条视频是自行拍摄、已授权，或你有权使用，然后继续导入。')
           const transcript=await embeddedTranscript(file,exec.signal)
@@ -228,43 +264,25 @@ function editTool(host){
           await host.handoffState().setSource('clip:'+project.id,{kind:'standalone'})
           const target=await host.native.bindClip(sid,project)
           if(target!==sid){
-            const user=exec.agent.session.snapshotEvents().findLast(e=>e.type==='user/message' && e.data.source?.kind==='user')
+            const user=events.findLast(e=>e.type==='user/message' && e.data.source?.kind==='user')
             const text=user?.data.content?.filter(p=>p.type==='text').map(p=>p.text).join('\n') || ''
             if(text)await host.native.hub.prompt(target,'原片已经导入并绑定在本对象。不再导入，处理下面用户要求中尚未完成的剪辑事项：\n'+text,{requestId:'dsh-wb:v1:import:'+project.id})
-            return JSON.stringify({...stamp('已另建口播项目',`「${project.name}」`,'clip:'+project.id,'project'),
+            return JSON.stringify({...stamp('已另建实录项目',`「${project.name}」`,'clip:'+project.id,'project'),
               next:'本次导入已放进独立项目，之前的对话仍归原项目。用户可在回执中打开新项目。'})
           }
           return JSON.stringify({...stamp('原片已导入',`当前对话已归入「${project.name}」。`+(transcript.length?'已读取 '+transcript.length+' 句字幕。':'还没有逐句文稿，可继续转写。'),'clip:'+project.id,'player'),lines:project.transcript})
         }
-        if(object.kind!=='clip')throw Error('请先导入口播原片或切换到口播对象。')
+        if(object.kind!=='clip')throw Error('请先导入实录原片或切换到实录剪辑对象。')
         const projectId=object.id.slice(5),p=await host.clips.store.get(projectId)
-        if(a.op==='quote'||a.op==='start'){
-          const quote=await clipQuote(host.clips,p)
-          if(a.op==='quote')return JSON.stringify({...quote,next:a.quoteOnly?quoteReport:quoteConfirmation,
-            ...(!a.quoteOnly&&{decision:quoteDecision({...quote,canBuild:true,needsPayment:false})}),...stamp('整片报价已就绪',quote.summary,object.id,'style')})
-          if(a.confirmed!==true || a.quoteId!==quote.quoteId)throw Error('请先确认当前版本的制作报价。')
-          const job=await host.objectJobs.start('film',quote.quoteId,{projectId,quoteId:quote.quoteId},sid)
-          return JSON.stringify({jobId:job.id,...stamp(job.existing?'这版已经提交':'开始制作','完成后在这里通知。',object.id,'player')})
-        }
-        if(a.op==='prepare' || a.op==='craft'){
-          const request=a.op==='prepare'?{op:'studio',command:'init'}:JSON.parse(a.request)
-          const reads=['context','read_file','read_skill','styles','catalog','images_list']
-          if(![...reads,'write_file','art_style','image_use','studio'].includes(request.op))throw Error('这项操作不属于编排。')
-          if(request.op==='studio' && !['init','compile','check','scope','revise','patch-palette','select-orchestration'].includes(request.command))throw Error('整片制作请先报价。')
-          host.clips.bindings.bind(sid,projectId)
-          const result=await host.clips.executeTool({...request,projectId,revision:p.revision,operationId:randomUUID()},exec)
-          return JSON.stringify(reads.includes(request.op)||request.command==='check'?result:{...result,...stamp('编排已更新','已保存这次制作要求。',object.id,'style')})
-        }
         if(a.op==='get')return JSON.stringify({sentences:p.transcript,deleted:p.deleted.map(n=>n+1),versions:p.versions.map(v=>v.label)})
-        if(a.op==='edit'||a.op==='style'){
+        if(a.op==='edit'){
           const edit={projectId,revision:p.revision,operationId:exec.callId||randomUUID()}
-          if(a.op==='edit' && (!Array.isArray(a.lines)||!a.lines.length))throw Error('请填写 lines，例如删第4、5句用 {op:"edit",action:"cut",lines:[4,5]}。')
-          if(a.op==='edit')await host.clips.store.edit({...edit,action:a.action,indices:a.lines.map(i=>i-1)})
-          else await host.clips.dispatch({...edit,op:'art_style',styleId:a.styleId})
-          return JSON.stringify(stamp(a.op==='style'?'画风已更新':'逐句选择已保存',a.op==='style'?'本版使用所选画风。':'已更新右侧逐句文稿。',object.id,a.op==='style'?'style':'sentences'))
+          if(!Array.isArray(a.lines)||!a.lines.length)throw Error('请填写 lines，例如删第4、5句用 {op:"edit",action:"cut",lines:[4,5]}。')
+          await host.clips.store.edit({...edit,action:a.action,indices:a.lines.map(i=>i-1)})
+          return JSON.stringify(stamp('逐句选择已保存','已更新右侧逐句文稿。',object.id,'sentences'))
         }
         if(a.op==='cut'){
-          const ready=existingCutReceipt(p,a.lines)
+          const ready=existingCutReceipt(p,a.lines,a.action)
           if(ready)return JSON.stringify({reused:true,...stamp(ready.title,ready.summary,object.id,'player')})
         }
         const j=a.op==='cut'
@@ -289,8 +307,7 @@ export async function nativeRequest(host,input,signal){
   if(sessionId)await n.ready
   const bound=sessionId && n.sessions[sessionId]
   if(sessionId && bound?.id!==input.id)throw Error('这段对话不属于这条视频。')
-  // A native remake session already carries its owner and path; result reads need only that project.
-  const current=bound && (['native-result','native-switch','native-archive','native-restore'].includes(input.op) ||
+  const current=bound && (['native-result','native-qa-scan','native-switch','native-archive','native-restore'].includes(input.op) ||
     (input.op==='native-media' && bound.path)) ? bound : null
   const obj=current || (input.id==='home' ? {id:'home',kind:'home',title:'新视频'} : (await n.catalog()).find(o=>o.id===input.id)) || bound
   if(!obj)throw Error('找不到这条视频。')
@@ -313,69 +330,109 @@ export async function nativeRequest(host,input,signal){
   if(input.op==='native-media' && obj.path){
     const {file,mediaType}=input.version==='original' && obj.draftId
       ? await requireMediaDesk().remakeSource(obj.draftId,obj.platform,'reference') || {}
-      : await buildVideoPath(obj.path,input.version)
+      : typeof input.version==='string' && input.version.startsWith(LOCAL_VIDEO_PREFIX)
+        ? await resolveLocalVideo(obj.path,input.version) || {}
+        : await buildVideoPath(obj.path,input.version)
     if(!file)throw Error('原片文件已移走。')
     const mime=mediaType || ({'.webm':'video/webm','.mov':'video/quicktime'})[extname(file).toLowerCase()]
     return readChunk(file,input.offset || 0,mime)
+  }
+  if(input.op==='native-qa-scan'){
+    let videoFile='', outDir=''
+    if(obj.kind==='clip'){
+      const p=await host.clips.store.get(obj.id.slice(5))
+      const root=host.clips.store.root(p.id)
+      outDir=join(root,'qa')
+      if(input.version && isGeneratedVersion(input.version)){
+        videoFile=(await generatedVideo(n.base,obj,sessionId,input.version))?.file || ''
+      }else{
+        const versions=clipVersions(p,root)
+        const picked=input.version
+          ? versions.find(v=>v.id===input.version)
+          : versions.filter(v=>v.id!=='original').at(-1) || versions[0]
+        videoFile=picked?.file || ''
+      }
+    }else if(obj.path){
+      outDir=join(obj.path,'qa')
+      if(input.version && isGeneratedVersion(input.version)){
+        videoFile=(await generatedVideo(n.base,obj,sessionId,input.version))?.file || ''
+      }else if(input.version==='original' && obj.draftId){
+        videoFile=(await requireMediaDesk().remakeSource(obj.draftId,obj.platform,'reference'))?.file || ''
+      }else if(typeof input.version==='string' && input.version.startsWith(LOCAL_VIDEO_PREFIX)){
+        videoFile=(await resolveLocalVideo(obj.path,input.version))?.file || ''
+      }else if(input.version){
+        videoFile=(await buildVideoPath(obj.path,input.version))?.file || ''
+      }else{
+        const builds=await listBuilds(obj.path)
+        const film=builds.find(b=>b.video && b.outcome!=='failed' && b.outcome!=='cancelled')
+        videoFile=film ? join(film.dir,film.video.rel)
+          : (await generatedVersions(n.base,obj,sessionId)).at(-1)?.file
+            || (await projectLocalVideos(obj.path)).at(-1)?.file
+            || ''
+      }
+    }
+    if(!videoFile || !await availableFile(videoFile))throw Error('还没有可扫描的视频文件。')
+    const qa=await scanFootageQa(videoFile,outDir,signal)
+    return {qa}
   }
   if(input.op==='native-result'){
     if(obj.kind==='archive')return {archive:summarizeEvents(await host.readSessionEvents(obj.id.slice(8),signal)||[]).messages.filter(m=>m.role!=='tool')}
     if(obj.kind==='home'){
       const versions=await generatedVersions(n.base,obj,sessionId)
       const pending=sessionId && host.objectJobs?.pendingKind(obj,sessionId,GENERATION_JOB)
-      return {...(versions.length&&{versions,activeVersion:versions.at(-1).id}),...(pending&&{status:'正在生成视频',phase:'processing'})}
+      return {...(versions.length&&{versions,activeVersion:versions.at(-1).id,pipeline:'generate',pipelineLabel:'AI 生视频',subTag:''}),...(pending&&{status:'正在生成视频',phase:'processing'})}
     }
-    // 5a 第 7 项：打开一条视频就列素材（原声、原片、配乐、成片），能播放。
     const assets=workbenchAssets(host,obj).catch(()=>undefined)
     if(obj.kind==='clip'){
       const p=await host.clips.store.get(obj.id.slice(5))
       const diagnostics=clipDiagnostics(host)
-      const view=await clipView(host,obj,p,sessionId)
-      const versions=await Promise.all(view.versions.map(async version=>{
-        const record=version.full && p.versions.find(item=>item.id===version.id)
-        if(!record)return version
-        const detail=await filmDetail(view.root,record)
-        return {...version,...{chapters:detail.chapters, hook:detail.hook, style:detail.style, orchestration:detail.orchestration, verified:detail.verified}}
-      }))
-      const generated=await generatedVersions(n.base,obj,sessionId)
-      const latestClip=p.versions.findLast(record=>versions.some(version=>version.id===record.id))
+      const [view,generated,resources]=await Promise.all([
+        clipView(host,obj,p,sessionId),
+        generatedVersions(n.base,obj,sessionId),
+        assets,
+      ])
+      const qa=await readProjectQa(view.root).catch(()=>null)
+      const latestClip=(p.versions||[]).findLast(record=>view.versions.some(version=>version.id===record.id))
       const latestGenerated=generated.at(-1)
       const activeVersion=latestGenerated?.createdAt>(Date.parse(latestClip?.createdAt) || 0)?latestGenerated.id:latestClip?.id
-      const resources=await assets
       const env=diagnostics.value
-      const environment=env?.ffmpeg?.ok===false?'缺少 FFmpeg，安装后可以生成剪辑版。':!p.transcript.length && env?.asr?.ok===false?'缺少本地语音识别模型。可以导入带逐句字幕的视频，或配置本地语音识别后再转写。':''
-      return {environment,...(diagnostics.pending && {environmentPending:true}),assets:resources,project:p,versions:[...versions,...generated],activeVersion,form:'口播',status:view.status,phase:view.phase}
+      const environment=env?.ffmpeg?.ok===false?'缺少 FFmpeg，安装后可以生成剪辑版。':!(p.transcript||[]).length && env?.asr?.ok===false?'缺少本地语音识别模型。可以导入带逐句字幕的视频，或配置本地语音识别后再转写。':''
+      const meta=classifyPipeline(obj,p)
+      const editSummary=buildEditSummary(p,view.versions)
+      return {environment,...(diagnostics.pending && {environmentPending:true}),assets:resources,project:p,versions:[...view.versions,...generated],activeVersion,form:meta.pipelineLabel,...meta,editSummary,qa,status:view.status,phase:view.phase}
     }
     const mediaDesk=mediaDeskOrNull()
-    const [view,shots,resources]=await Promise.all([
+    const [view,shots,resources,qa,markers]=await Promise.all([
       projectView(host,obj,sessionId),
       obj.draftId ? mediaDesk?.videoShots?.(obj.draftId,obj.platform) : null,
       assets,
+      readProjectQa(obj.path).catch(()=>null),
+      inspectProjectMarkers(obj.path).catch(()=>({hasAnimation:false,hasRemake:false})),
     ])
     host.allowed.add(obj.path)
-    return {...view,shots,assets:resources,form:obj.kind==='remake'?'复刻':'视频项目',environment:n.environment(obj.path)}
+    const meta=classifyPipeline(obj,{...markers,hasBuilds:view.hasBuilds,hasGenerated:view.hasGenerated,hasRemake:markers.hasRemake||Boolean(view.plan)||obj.kind==='remake',way:view.way})
+    const {hasBuilds:_hb,hasGenerated:_hg,way:_w,...cleanView}=view
+    return {...cleanView,shots,assets:resources,qa,...meta,form:meta.pipelineLabel,environment:n.environment(obj.path)}
   }
   if(input.op==='native-edit'&&obj.kind==='clip')return host.clips.store.edit({projectId:obj.id.slice(5),indices:input.indices,action:input.action,revision:input.revision,operationId:input.operationId})
   throw Error('这项操作不适用于当前对象。')
 }
 
 /**
- * 5a 第 7 项：页面条「全部视频 · 画风库 · 素材」。
- * list：现有对象做成卡片（口播 / 复刻 / Hypit 项目 + 状态）；styles：19 套母画风（封面路径）；assets：口播里做过和备用的画面素材。
+ * 页面条「全部视频 · 画风库 · 素材」。
+ * list：现有对象卡片（讲解动画 / 实录剪辑 / 一比一复刻 / AI 生视频）；
+ * styles：竖屏大师讲解动画画风（含 3 张竖屏静帧与适用场景）；
+ * assets：项目里使用的素材。
  */
 export async function videoPages(host,page){
   const n=host.native
   if(page==='styles'){
-    const styles=globalThis.__dshVideoWorkbenchHost?.artStyles?.()?.styles||[]
-    return {styles:styles.map(s=>({id:s.id,name:s.name,familyName:s.familyName,definition:String(s.definition||'').slice(0,60),...(s.previewFile?{preview:s.previewFile}:{})}))}
+    const result=globalThis.__dshVideoWorkbenchHost?.animationStyles?.() ?? animationStyles()
+    return {styles:result?.styles || []}
   }
   const objects=(await n.catalog()).filter(o=>!['home','archive'].includes(o.kind))
   if(page==='assets'){
     const rows=[]
-    for(const o of objects.filter(o=>o.kind==='clip')){
-      const {assets}=await host.clips.images.list(o.id.slice(5)).catch(()=>({assets:[]}))
-      for(const a of assets.filter(a=>a.status==='ready'&&a.path))rows.push({title:a.title||'画面',owner:o.title,objectId:o.id,file:a.path,active:Boolean(a.active)})
-    }
     const mediaDesk=mediaDeskOrNull()
     for(const o of objects.filter(o=>o.kind==='remake')){
       const draft=await mediaDesk?.draft(o.draftId).catch(()=>null)
@@ -398,7 +455,7 @@ export async function videoPages(host,page){
         status=view.status;phase=view.phase
       }
     }catch{}
-    cards.push({id:o.id,title:o.title,kind:o.kind,detail,status,phase})
+    cards.push({id:o.id,title:o.title,kind:o.kind,pipeline:o.pipeline,pipelineLabel:o.pipelineLabel,subTag:o.subTag||'',detail,status,phase})
   }
   return {objects:cards}
 }

@@ -87,7 +87,7 @@ export function createSkillTools({ defineTool, desk, draftIdFor, bind, produce, 
       title: str('new：稿子标题（选题）。find：要找的标题里的字'),
       platform: { ...str('平台'), enum: Object.keys(PLATFORMS) },
       form: { ...str('形式：note 图文，video 视频，article 长文（只有公众号）。抖音一律 video：抖音的图文帖也是按视频放的'), enum: Object.keys(FORMS) },
-      way: { ...str('视频做法：talk 网感口播，clone 复刻原片'), enum: NEW_WAYS },
+      way: { ...str('视频做法：talk 实录剪辑（真人出镜/录屏），animation 讲解动画（不出镜），clone 一比一复刻'), enum: NEW_WAYS },
       count: { type: 'integer', description: 'pictures：图文张数，含封面' },
       asDefault: { type: 'boolean', description: 'pictures：同时设成这个平台以后的默认张数' },
       final: { type: 'boolean', description: 'final：false＝撤掉定稿' },
@@ -154,7 +154,7 @@ export function createSkillTools({ defineTool, desk, draftIdFor, bind, produce, 
       const n = await desk.setFinal(t.id, platform, a.final !== false)
       const k = kindOf(n, platform)
       return { ok: true, draftId: t.id, platform, final: a.final !== false, version: n.current[k.key] + 1,
-        next: a.final === false ? '' : k.form === 'note' ? (n.looks?.[platform] ? '画风已选，先出一张封面（desk_pictures，slots=[0]）。' : '下一步定画风（desk_look）。') : k.form === 'article' ? '下一步头图（desk_pictures，role=cover），再存草稿（desk_export）。' : k.way === 'talk' ? '请用户照稿录一段，把视频发到对话里；然后用 wanggan_studio 对稿剪辑。' : '',
+        next: a.final === false ? '' : k.form === 'note' ? (n.looks?.[platform] ? '画风已选，先出一张封面（desk_pictures，slots=[0]）。' : '下一步定画风（desk_look）。') : k.form === 'article' ? '下一步头图（desk_pictures，role=cover），再存草稿（desk_export）。' : k.way === 'talk' ? '请用户照稿录一段，把视频发到对话里；在视频工作台用 video_edit 导入并逐句删句出粗剪，需要时继续精剪。' : k.way === 'animation' ? '准备配音后加载 dshdesk-video-animation，先选竖屏画风与 3 张静帧确认，再渲染整段并验片。' : '',
         show: { kind: 'draft', id: t.id, part: 'copy' } }
     }),
 

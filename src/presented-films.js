@@ -5,12 +5,12 @@ import { basename, isAbsolute, join } from 'node:path'
 import { filmOf, kindOf } from './flow.js'
 import { remakeInputKey, videoAudioSources } from './remake-data.js'
 import { settledEditors, editorAttachment } from './native-edit-receipts.js'
-import { OwnerTurns } from './publish/owner.js'
+import { OwnerTurns, nativeQuestionReply } from './publish/owner.js'
 import { sniffMedia, VIDEO_TYPES } from './store/core.js'
 
 const movie = /\.(?:mp4|m4v|mov)$/iu
 const material = /(?:^|[\s_.｜|-])(?:ref(?:erence)?|source|shot|scene|sample|preview|take)(?:[\s_.-]|\d|$)|参考(?:视频|原片|素材)|分镜|素材片段|样片|测试片|预览片|^原片(?:[.：:｜]|$)|镜头\s*\d/iu
-const final = /成片|终稿|最终版|完整版|(?:^|[\s_.-])final(?:[\s_.-]|$)/iu
+const final = /成片|终稿|最终版|完整版|讲解动画|^动画\.(?:mp4|m4v|mov)$|(?:^|[\s_.-])final(?:[\s_.-]|$)/iu
 
 function selectedMovie(files) {
   const videos = (Array.isArray(files) ? files : []).filter(file => typeof file?.path === 'string' &&
@@ -44,12 +44,15 @@ function backgroundExports(sessionId) {
       if (['user', 'retry'].includes(source?.kind)) reset()
       if (source?.principal && source.principal.kind !== 'owner' || source?.rpcId?.startsWith?.('im:')) {
         reset(); blocked = true
+      } else if (source?.kind === 'user-question-reply') {
+        reset()
+        if (!nativeQuestionReply(data)) blocked = true
       } else if (source?.kind === 'tool-jobs') {
         const id = notice(data), job = jobs.get(id)
         if (id && job?.done && notices.get(data.id) === id) inherited = job.startedAt
         else blocked = true
         notices.delete(data.id); jobs.delete(id)
-      } else if (!['user', 'retry', 'runtime-context', 'time-context', 'agent-instructions', 'skill-catalog', 'compact-checkpoint'].includes(source?.kind)) {
+      } else if (!['user', 'retry', 'runtime-context', 'time-context', 'agent-instructions', 'skill-catalog', 'compact-checkpoint', 'working-directory'].includes(source?.kind)) {
         reset()
       }
     }
@@ -282,8 +285,9 @@ export class PresentedFilms {
     for (const req of settledEditors(events, sessionId, draft.id)) {
       const {platform, way:boundWay} = req.binding
       const {form, way} = kindOf(draft, platform)
+      const sameTurnWaySwitch = Boolean(boundWay && boundWay !== way && req.binding.filmVersion === 0 && !multipleSlots(draft, platform, way))
       if (form !== 'video' || !Number.isSafeInteger(req.binding.filmVersion) ||
-          (boundWay ? boundWay !== way : multipleSlots(draft,platform,way))) continue
+          (boundWay ? (boundWay !== way && !sameTurnWaySwitch) : multipleSlots(draft,platform,way))) continue
       let child
       try { child = await this.readEditor(req.id) }
       catch (error) {

@@ -375,7 +375,7 @@ function insideDir(dir, rel) {
 }
 
 /** A style may link to images inside itself, but never read outside its real directory. */
-async function readContainedStyleFile(dir, rel, limit) {
+async function readContainedStyleFile(dir, rel, limit, maxRead = 0) {
   const full = insideDir(dir, rel)
   if (!full) return null
   let handle
@@ -385,6 +385,16 @@ async function readContainedStyleFile(dir, rel, limit) {
     handle = await open(canonical, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
     const info = await handle.stat()
     if (!info.isFile() || info.size <= 0 || info.size > limit) return null
+    if (maxRead > 0 && info.size > maxRead) {
+      const bytes = Buffer.alloc(maxRead)
+      let length = 0
+      while (length < maxRead) {
+        const { bytesRead } = await handle.read(bytes, length, maxRead - length, length)
+        if (!bytesRead) break
+        length += bytesRead
+      }
+      return { buffer: bytes.subarray(0, length), info, path: canonical, partial: true }
+    }
     // Bound reads even if another process grows the file after stat.
     const bytes = Buffer.alloc(info.size + 1)
     let length = 0
@@ -394,12 +404,12 @@ async function readContainedStyleFile(dir, rel, limit) {
       length += bytesRead
     }
     if (length > info.size || length > limit) return null
-    return { buffer: bytes.subarray(0, length), info, path: canonical }
+    return { buffer: bytes.subarray(0, length), info, path: canonical, partial: false }
   } catch { return null }
   finally { await handle?.close().catch(() => {}) }
 }
 
-function styleImageMime(bytes) {
+function styleImageMime(bytes, totalSize = bytes.length) {
   // Header checks identify supported image bytes; the extension is never trusted.
   if (bytes.length >= 33 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && bytes.readUInt32BE(8) === 13 && bytes.toString('ascii', 12, 16) === 'IHDR' && bytes.readUInt32BE(16) > 0 && bytes.readUInt32BE(20) > 0) return 'image/png'
   if (bytes.length >= 12 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) {
@@ -415,11 +425,18 @@ function styleImageMime(bytes) {
       at += 2 + size
     }
   }
-  if (bytes.length >= 24 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP' && bytes.readUInt32LE(4) + 8 === bytes.length && ['VP8 ', 'VP8L', 'VP8X'].includes(bytes.toString('ascii', 12, 16))) return 'image/webp'
+  if (bytes.length >= 24 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP' && bytes.readUInt32LE(4) + 8 === totalSize && ['VP8 ', 'VP8L', 'VP8X'].includes(bytes.toString('ascii', 12, 16))) return 'image/webp'
   return ''
 }
 
 export async function readStyleImage(style, rel, previewFile = false) {
+  if (previewFile) {
+    const head = await readContainedStyleFile(style?.dir, rel, MAX_IMAGE_BYTES, 65536)
+    if (!head) return ''
+    const headMime = styleImageMime(head.buffer, head.info.size)
+    if (headMime) return 'api/file?path=' + encodeURIComponent(head.path) + '&v=' + head.info.mtimeMs
+    if (!head.partial || !(head.buffer.length >= 3 && head.buffer[0] === 255 && head.buffer[1] === 216 && head.buffer[2] === 255)) return ''
+  }
   const file = await readContainedStyleFile(style?.dir, rel, MAX_IMAGE_BYTES)
   if (!file) return ''
   const mime = styleImageMime(file.buffer)

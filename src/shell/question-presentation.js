@@ -102,35 +102,54 @@ export function styleWorkbenchQuestions(frame) {
 export function fitWorkbenchChat(frame) {
   if (!frame) return
   const selector = '[data-slot="conversation.chat.flow"]'
-  let flow, padded
+  let flow, padded, rafId = 0
   const fit = () => {
+    rafId = 0
     if (!flow?.isConnected) return
+    // Phase 1: batch all layout/style reads before any DOM mutation to avoid Read->Write thrashing.
+    const scrollTargets = []
+    let padTarget = null
     for (let node = flow; node && node !== frame; node = node.parentElement) {
-      if (node.scrollHeight > node.clientHeight + 2 || node.scrollWidth > node.clientWidth + 2) {
-        node.setAttribute('data-wb-chat-scroll', '')
-        node.style.scrollbarWidth = 'none'
+      const needsScroll = !node.hasAttribute('data-wb-chat-scroll') || node.style.scrollbarWidth !== 'none'
+      if (needsScroll && (node.scrollHeight > node.clientHeight + 2 || node.scrollWidth > node.clientWidth + 2)) {
+        scrollTargets.push(node)
       }
-      if (padded || node === flow) continue
-      const style = getComputedStyle(node)
-      if (parseFloat(style.paddingLeft) < 24 || parseFloat(style.paddingRight) < 24) continue
-      padded = node
-      node.setAttribute('data-wb-chat-scroll', '')
-      node.style.paddingLeft = node.style.paddingRight = '13px'
-      node.style.scrollbarWidth = 'none'
+      if (!padded && !padTarget && node !== flow) {
+        const style = getComputedStyle(node)
+        if (parseFloat(style.paddingLeft) >= 24 && parseFloat(style.paddingRight) >= 24) {
+          padTarget = node
+        }
+      }
+    }
+    // Phase 2: apply DOM writes only where state actually changes.
+    for (const node of scrollTargets) {
+      if (!node.hasAttribute('data-wb-chat-scroll')) node.setAttribute('data-wb-chat-scroll', '')
+      if (node.style.scrollbarWidth !== 'none') node.style.scrollbarWidth = 'none'
+    }
+    if (padTarget) {
+      padded = padTarget
+      if (!padTarget.hasAttribute('data-wb-chat-scroll')) padTarget.setAttribute('data-wb-chat-scroll', '')
+      padTarget.style.paddingLeft = padTarget.style.paddingRight = '13px'
+      padTarget.style.scrollbarWidth = 'none'
     }
   }
-  const size = new ResizeObserver(fit)
+  const schedule = () => {
+    if (rafId) return
+    rafId = requestAnimationFrame(fit)
+  }
+  const size = new ResizeObserver(schedule)
   const bind = () => {
     const next = frame.querySelector(selector) || frame.querySelector('[data-chat-flow-kind]')
     if (next === flow) return
     size.disconnect()
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0 }
     flow = next
     padded = null
     if (!flow) return
     size.observe(frame)
     size.observe(flow)
-    fit()
+    schedule()
   }
   const stop = watchPresence(frame, selector + ',[data-chat-flow-kind]', bind)
-  return () => { stop(); size.disconnect() }
+  return () => { stop(); size.disconnect(); if (rafId) cancelAnimationFrame(rafId) }
 }

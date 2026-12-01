@@ -341,14 +341,22 @@ export class VoiceObjects {
   /** This runs once, separately from opening the page. Old unverified rows stay unclassified. */
   async recoverSeparationSources() {
     await this.ready
-    const pending = new Set(await this.library?.legacySeparations?.() || [])
+    const pending = new Set(await (this.library?.unscannedLegacySeparations?.() ?? this.library?.legacySeparations?.()) || [])
     if (!pending.size) return
     const matches = new Map(), ambiguous = new Set()
     const registry = this.ctx.workspaceRegistry
     const own = await this.hub.knownWorkspaceId()
+    const jobs = []
     for (const workspace of (registry.list?.() || [])) {
-      for (const sessionId of (workspace.sessionIds || []).slice(0, 8)) {
-        const events = await this.readEvents(sessionId)
+      for (const sessionId of (workspace.sessionIds || []).slice(0, 8)) jobs.push({ workspace, sessionId })
+    }
+    const BATCH = 6
+    for (let i = 0; i < jobs.length; i += BATCH) {
+      const slice = jobs.slice(i, i + BATCH)
+      const results = await Promise.all(slice.map(async ({ workspace, sessionId }) => ({
+        workspace, sessionId, events: await this.readEvents(sessionId),
+      })))
+      for (const { workspace, sessionId, events } of results) {
         for (const id of separationStarts(events)) {
           if (!pending.has(id)) continue
           if (matches.has(id) && matches.get(id).originSession !== sessionId) ambiguous.add(id)
@@ -356,9 +364,10 @@ export class VoiceObjects {
             : { kind: 'dsh', id: workspace.id, title: workspace.title, sessionId } })
         }
       }
+      if (i + BATCH < jobs.length) await new Promise(resolve => setImmediate(resolve))
     }
     for (const id of ambiguous) matches.delete(id)
-    await this.library?.recoverSeparations?.(matches)
+    await this.library?.recoverSeparations?.(matches, [...pending])
   }
 
   /** What the page needs: the list of objects and which session is whose. */
@@ -514,13 +523,21 @@ export async function nativeRequest(objects, input) {
     case 'index': {
       if (input.conversationsOnly === true && typeof input.draftId === 'string' && input.draftId) return objects.draftIndex(input.draftId)
       // Old separation receipts need a one-time ownership migration when history is requested.
+      // Never block directory opening for seconds on large workspace histories; complete in background if slow.
       if (!objects.recoveredSources && objects.recoverSeparationSources) {
         objects.recoveredSources = objects.recoverSeparationSources().catch(error => {
           objects.recoveredSources = null
           objects.ctx.logger?.warn?.('voice-workbench: cannot recover separation sources (%s)', error.message)
         })
       }
-      await objects.recoveredSources
+      if (objects.recoveredSources) {
+        let timer
+        await Promise.race([
+          objects.recoveredSources,
+          new Promise(resolve => { timer = setTimeout(resolve, 80); timer.unref?.() }),
+        ])
+        clearTimeout(timer)
+      }
       return objects.index(input.conversationsOnly === true)
     }
     case 'open': {

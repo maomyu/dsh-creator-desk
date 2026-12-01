@@ -1,0 +1,30 @@
+{
+  "name": "dshdesk-video-animation",
+  "version": "0.1.0",
+  "author": "DSH Deck",
+  "license": "MIT",
+  "homepage": "https://dshdeck.com/",
+  "upstream": "chuspeeism/dashi-animationstyle@aa620f3",
+  "roles": [
+    "creator"
+  ],
+  "uses": [
+    "content-publishing"
+  ],
+  "requires": [
+    "dsh-creator-desk"
+  ],
+  "title": {
+    "zh": "讲解动画",
+    "en": "Explainer Animation"
+  },
+  "description": {
+    "zh": "把 15–60 秒中文口播做成原生竖屏（1080×1920）风格讲解动画，自带 7 套竖屏风格、参考图扒画风与 3 方向静帧探索，本机 Chrome 逐帧渲染并输出验片摘要。",
+    "en": "Turns 15–60s voiceover into native vertical (1080×1920) explainer animation with 7 vertical styles, reference style extraction, 3-direction exploration, local Chrome rendering, and QA checks."
+  },
+  "output": [
+    "video",
+    "html",
+    "image"
+  ]
+}

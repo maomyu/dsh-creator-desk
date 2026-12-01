@@ -3,6 +3,7 @@ import { open } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { kindOf } from '../flow.js'
 import { sniffMedia } from '../store/core.js'
+import { nativeQuestionReply } from './owner.js'
 
 // DSH 0.2.2 carries the job ID in its own completion notice. Match the notice
 // recorded by the inbox to successful host job events before accepting it.
@@ -16,7 +17,7 @@ function noticedJob(message) {
 export function isFilmDeliveryTurn(session, callId) {
   if (!session?.id || !callId || session.header?.origin === 'subagent') return false
   const notes = new Map(), calls = new Map(), jobs = new Map()
-  let turn, owner, continued, denied, revision = 0
+  let turn, owner, lastOwnerTurn = false, continued, denied, revision = 0
   for (const { type, data, time } of session.snapshotEvents?.() || []) {
     switch (type) {
       case 'turn/start':
@@ -25,7 +26,12 @@ export function isFilmDeliveryTurn(session, callId) {
         continued = 0
         break
       case 'turn/end':
-        if (data.reason?.kind !== 'completed') revision++
+        if (data.reason?.kind !== 'completed') {
+          revision++
+          lastOwnerTurn = false
+        } else {
+          lastOwnerTurn = Boolean((owner || continued) && !denied)
+        }
         turn = undefined
         break
       case 'agent/inbox/spliced':
@@ -45,6 +51,10 @@ export function isFilmDeliveryTurn(session, callId) {
           // Owner RPC messages have an ID. In-process receipts also use 'user'
           // in this host version, but cannot supply owner authority here.
           owner = typeof source.rpcId === 'string' && source.rpcId.length > 0
+        } else if (source?.kind === 'user-question-reply') {
+          revision++
+          if (nativeQuestionReply(data) && (owner || lastOwnerTurn)) owner = true
+          else denied = true
         } else if (turn !== undefined && source?.kind === 'tool-jobs') {
           const job = noticedJob(data)
           const settled = job && notes.get(data.id) === job && jobs.get(job)
@@ -53,7 +63,7 @@ export function isFilmDeliveryTurn(session, callId) {
             jobs.delete(job)
           } else denied = true
           notes.delete(data.id)
-        } else if (!['runtime-context', 'time-context', 'skill-catalog', 'compact-checkpoint', 'agent-instructions'].includes(source?.kind)) {
+        } else if (!['runtime-context', 'time-context', 'skill-catalog', 'compact-checkpoint', 'agent-instructions', 'working-directory'].includes(source?.kind)) {
           denied = true
           revision++
         }

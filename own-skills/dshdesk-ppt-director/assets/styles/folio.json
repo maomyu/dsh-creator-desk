@@ -1,0 +1,25 @@
+{
+  "id": "folio",
+  "version": 1,
+  "name": "典藏图录",
+  "family": "编辑出版",
+  "colors": {
+    "paper": "F5EBD8",
+    "ink": "332D24",
+    "accent": "934529",
+    "muted": "766852",
+    "line": "DFD1B8",
+    "panel": "FFFBF2"
+  },
+  "fonts": {
+    "display": "Songti SC",
+    "body": "PingFang SC",
+    "number": "Arial"
+  },
+  "direction": "留出连续纸面，用细图注把照片、剖面与正文联系起来。",
+  "artDirection": {
+    "typography": "标题如展签，图版旁给出处、材质或年代留位置。",
+    "imagery": "保留实物边缘、纹理和自然色，裁切局部时留一个能对应回原物的参照。",
+    "motion": "先看整体，再呈现细部；图注在观众看见对应部位后进入。"
+  }
+}

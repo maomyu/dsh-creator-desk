@@ -15,6 +15,7 @@ import {cardText,outcomeGuide,isRead} from './shell/card-policy.js'
  */
 import { planCardCopy, quoteDetails, quoteReport, videoCard, videoDecision } from './video-card.js'
 import { MEDIA_DESK_ENTRY, MEDIA_DESK_MIN_VERSION } from './media-desk.js'
+import { animationStyles } from './animation-styles.js'
 import { assertAnalysisIntent } from './object-jobs.js'
 import { stat } from 'node:fs/promises'
 import { basename, isAbsolute } from 'node:path'
@@ -104,10 +105,22 @@ export function shotCandidates(draft, platform, shot) {
   return { ...(ref?.path ? { original: ref.path } : {}), ...(spares.length ? { spares } : {}) }
 }
 
-/** 5a 第 6 项：母画风的看图选候选（封面图路径），给「做成整片 / 换画风」时摆三套。 */
+/** 竖屏讲解动画画风候选（含竖屏样图路径），给用户看图选画风。 */
 export function artStyleCandidates(api, limit = Infinity) {
-  const styles = typeof api?.artStyles === 'function' ? api.artStyles()?.styles || [] : []
-  return styles.slice(0, limit).map(style => ({ id: style.id, name: style.name, definition: String(style.definition || '').slice(0, 40), ...(style.previewFile ? { preview: style.previewFile } : {}) }))
+  const styles = typeof api?.animationStyles === 'function'
+    ? api.animationStyles()?.styles || []
+    : animationStyles().styles
+  return styles.slice(0, limit).map(style => ({
+    id: style.id,
+    name: style.name,
+    category: style.category || '',
+    summary: String(style.summary || '').slice(0, 80),
+    suitableFor: style.suitableFor || '',
+    size: style.size || '1080×1920',
+    source: style.source || 'bundled',
+    ...(style.preview ? { preview: style.preview } : {}),
+    ...(style.previews?.length ? { previews: style.previews } : {}),
+  }))
 }
 
 function shotsView(draft, platform) {
@@ -487,7 +500,7 @@ export function createVideoTools({ defineTool, queueAnalysis, pendingAnalysis, q
 
     make('video_build', [
       'quote：检查并报价；不制作。复刻的制作。start：开始制作——必须带 quoteId（本版报价返回的）和 confirmed=true，而且只有用户在对话里明确确认了这次报价才能带。state：进度和做好的成片。',
-      'accept：用户看过成片说采用，把这一版放回稿子（带 buildId 和 output）；还没预览过会先返回预览地址。制作完成会放回稿件供审看，采用操作另行确认。styles：列母画风和封面图路径（只读），给用户看图选画风。',
+      'accept：用户看过成片说采用，把这一版放回稿子（带 buildId 和 output）；还没预览过会先返回预览地址。制作完成会放回稿件供审看，采用操作另行确认。styles：列竖屏讲解动画画风和样图路径（只读），给用户看图选画风。',
     ].join(''), {
       op: { ...str('操作', true), enum: ['quote','start','state','accept','styles'] },
       ...common,

@@ -71,7 +71,7 @@ export function WorkbenchReceipt({ config, props, toolNames }) {
     const check = () => setCanShow(Boolean(config.target(show,sessionId)))
     return watchCanvasTargets(check)
   },[config,sessionId,show?.id,show?.part])
-  const execution = typeof block?.name === 'string' && (block.name.startsWith('video_') || block.name === 'wanggan_studio')
+  const execution = typeof block?.name === 'string' && block.name.startsWith('video_')
   if (phase !== 'result') {
     if (!execution || isRead(block.name, args)) return null
     const operation = workerToolLabel(block.name, args)

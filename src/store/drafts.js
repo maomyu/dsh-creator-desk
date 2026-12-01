@@ -6,7 +6,7 @@ import { THEMES } from '../publish/themes.js'
 import { filmPoster } from '../film-poster.js'
 import { isXhsShortLink, xhsNoteId } from '../xhs-links.js'
 import { draftSourceLink, hasOriginal } from '../source-link.js'
-import { BODY_KEYS, FORMS_OF, LOOKS, NEW_WAYS, PACKS, PICTURE_DEFAULT, WAYS, bodyKey, clampPictures, pictureCount, cleanPlan, editVersionToken, formOfKey, kindOf, packageKey, platformOfKey, polledFilmJob, referencePlanError, suggestForm, suggestWay, versionMark } from '../flow.js'
+import { BODY_KEYS, FORMS_OF, LOOKS, NEW_WAYS, PICTURE_DEFAULT, WAYS, bodyKey, clampPictures, pictureCount, cleanPlan, editVersionToken, formOfKey, kindOf, packageKey, platformOfKey, polledFilmJob, referencePlanError, suggestForm, suggestWay, versionMark } from '../flow.js'
 import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { MEDIA_ROLES, IMAGE_TYPES, VIDEO_TYPES, sniffMedia, DeskError, need, PLATFORMS, MODES, now, str, list, empty, MAX_VERSIONS, cleanTopic, cleanSample, cleanBody, cleanDirections, editVideoLines, wordCount, blankDraft, upgradeDraft, narrationHistory, sentencesOf, longestShared, kickoffOf } from './core.js'
@@ -161,7 +161,7 @@ async setKind(id, platform, { form, way } = {}) {
       need(d, 'NOT_FOUND', '没有这篇稿子。')
       const k = { ...d.kinds[platform] }
       if (form) { need(FORMS_OF[platform].includes(form), 'BAD_FORM', `${PLATFORMS[platform]}不能做这种形式。`); k.form = form }
-      if (way) { need(NEW_WAYS.includes(way) || (way === k.way && WAYS[way]), 'BAD_WAY', '做法只能是网感口播或复刻原片。'); k.way = way }
+      if (way) { need(NEW_WAYS.includes(way) || (way === k.way && WAYS[way]), 'BAD_WAY', '做法只能是实录剪辑、讲解动画或一比一复刻。'); k.way = way }
       d.kinds = { ...d.kinds, [platform]: k }
       syncNarration(d, platform)
       d.platform = platform
@@ -218,21 +218,6 @@ async setPictures(id, platform, count, { asDefault = false } = {}) {
       if (asDefault) s.prefs = { ...(s.prefs || {}), pictures: { ...(s.prefs?.pictures || {}), [platform]: n } }
       d.updatedAt = now()
       return { draft: d, count: n, prefs: { pictures: { ...PICTURE_DEFAULT, ...(s.prefs?.pictures || {}) } } }
-    })
-  },
-async setPack(id, platform, pack = {}) {
-    need(PACKS[pack.kind], 'BAD_PACK', '包装只能是只剪不包装、字幕花字、整片包装或跟对标。')
-    return this.update((s) => {
-      const d = s.drafts.find((x) => x.id === id)
-      need(d, 'NOT_FOUND', '没有这篇稿子。')
-      need(pack.kind !== 'full' || str(pack.styleId, 40), 'NO_STYLE', '整片包装要先选一个母画风。')
-      d.packs = { ...d.packs, [platform]: {
-        kind: pack.kind, styleId: pack.kind === 'full' ? str(pack.styleId, 40) : '', styleName: pack.kind === 'full' ? str(pack.styleName, 60) : '',
-        branchId: pack.kind === 'full' ? str(pack.branchId, 40) : '', branchName: pack.kind === 'full' ? str(pack.branchName, 60) : '',
-        orchestrationId: pack.kind === 'full' ? str(pack.orchestrationId, 40) : '', orchestrationName: pack.kind === 'full' ? str(pack.orchestrationName, 60) : '', at: now(),
-      } }
-      d.updatedAt = now()
-      return d
     })
   },
 async savePlan(id, platform, input = {}, { final, requireAnalysis = false } = {}) {

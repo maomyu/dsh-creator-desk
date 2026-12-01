@@ -483,10 +483,16 @@ class ImageWorkbench extends TypertRemoteService {
   async assetUrl(asset, previewFiles = false) {
     if (previewFiles) return assetPreviewUrl(asset)
     const key = [asset.id, asset.preview || '', asset.file || ''].join('|')
-    if (!this.assetCache.has(key)) {
-      this.assetCache.set(key, await readAssetData(asset))
+    if (this.assetCache.has(key)) {
+      const value = this.assetCache.get(key)
+      this.assetCache.delete(key)
+      this.assetCache.set(key, value)
+      return value
     }
-    return this.assetCache.get(key)
+    const value = await readAssetData(asset)
+    this.assetCache.set(key, value)
+    while (this.assetCache.size > 64) this.assetCache.delete(this.assetCache.keys().next().value)
+    return value
   }
 
   async serializeGenerations(items, { external = false, previewFiles = false } = {}) {
@@ -787,8 +793,16 @@ class ImageWorkbench extends TypertRemoteService {
     const rel = style.cover || style.refs[0]
     if (!rel) return ''
     const key = `${style.dir}|${rel}|${style.mtime || 0}|${previewFiles}`
-    if (!this.styleCoverCache.has(key)) this.styleCoverCache.set(key, await readStyleImage(style, rel, previewFiles))
-    return this.styleCoverCache.get(key)
+    if (this.styleCoverCache.has(key)) {
+      const value = this.styleCoverCache.get(key)
+      this.styleCoverCache.delete(key)
+      this.styleCoverCache.set(key, value)
+      return value
+    }
+    const value = await readStyleImage(style, rel, previewFiles)
+    this.styleCoverCache.set(key, value)
+    while (this.styleCoverCache.size > 128) this.styleCoverCache.delete(this.styleCoverCache.keys().next().value)
+    return value
   }
 
   async listStyles(input) {

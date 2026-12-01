@@ -17,6 +17,7 @@ import { DeskTable, openTableChat } from './tabletop/DeskTable.jsx'
 import tabletopCss from './tabletop/tabletop.css'
 import studioResultsCss from './studios/result-views.css'
 import folioCss from './stage/styles/folio.css'
+import boarduiCss from './boardui/boardui.css'
 import boardCss from './shell/desk-board.css'
 import { Boundary } from './shell/boundary.jsx'
 import { watchPresence } from './shell/dom-changes.js'
@@ -328,7 +329,7 @@ async function install(ctx) {
   if (bundled) {
     style.rel = 'stylesheet'
     style.href = new URL(__DSH_DESK_STYLE__, document.baseURI).href
-  } else style.textContent = css + theme + askTheme + resultCss + prototypeTheme + prototypeResults + stageCss + boardCss + tabletopCss + folioCss + studioResultsCss
+  } else style.textContent = css + theme + askTheme + resultCss + prototypeTheme + prototypeResults + stageCss + boardCss + tabletopCss + folioCss + studioResultsCss + boarduiCss
   document.head.append(style)
   ctx.effect(() => () => style.remove())
   const unmount = await ctx.remote.$mount({ package: PACKAGE, descriptors })
@@ -858,6 +859,7 @@ async function install(ctx) {
       return <DeskTable config={active && owner.kind === 'study' ? {...config, pages: () => tabs} : config} object={owner} sessionId={sid}
         commands={slashItems} onCommand={item => suggest(pickText(skillCandidate(item)))}
         switchDesk={id => ctx.layout.selectPanel(id)} frameRef={frame}
+        defaultChatHidden={Boolean(active && page !== 'write' && page !== 'study')}
         frameProps={{ className: 'md-conversation-frame', 'data-desk-frame': active ? '' : undefined, 'data-wb-shell': active ? '' : undefined,
           'data-wb-accent': active ? config.accent : undefined, 'data-desk-hero': showWelcome ? '' : undefined }}
         chat={<div className="md-native-chat">{children}

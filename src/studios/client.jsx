@@ -17,14 +17,16 @@ export async function applyStudioClients(ctx) {
       scopes.push(scope)
       await scope
     }
-    const styles = ctx.inject(['slots'], scope => {
-      const style = document.createElement('style')
-      style.textContent = css
-      document.head.append(style)
-      scope.effect(() => () => style.remove())
-    })
-    scopes.push(styles)
-    await styles
+    if (typeof __DSH_IMAGE_STYLE__ !== 'string') {
+      const styles = ctx.inject(['slots'], scope => {
+        const style = document.createElement('style')
+        style.textContent = css
+        document.head.append(style)
+        scope.effect(() => () => style.remove())
+      })
+      scopes.push(styles)
+      await styles
+    }
   } catch (error) {
     await dispose()
     throw error

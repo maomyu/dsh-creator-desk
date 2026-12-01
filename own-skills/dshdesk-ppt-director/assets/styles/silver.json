@@ -1,0 +1,25 @@
+{
+  "id": "silver",
+  "version": 1,
+  "name": "银盐画册",
+  "family": "影像展映",
+  "colors": {
+    "paper": "EBEBE5",
+    "ink": "262720",
+    "accent": "5A6052",
+    "muted": "64695C",
+    "line": "C6C9BD",
+    "panel": "FAFAF4"
+  },
+  "fonts": {
+    "display": "Songti SC",
+    "body": "PingFang SC",
+    "number": "Arial"
+  },
+  "direction": "用相纸留白、克制的单色调和小图注组织作品；有颜色含义的数据保留可区分的标记。",
+  "artDirection": {
+    "typography": "用字号、字重与边距区分作品名和说明，在一组作品中保持图注节奏。",
+    "imagery": "按轮廓、纹理与明度来选片；涉及原作色彩或分类含义时保留原色。",
+    "motion": "让观众先辨认画面，再出现足以改变理解的出处或局部。"
+  }
+}

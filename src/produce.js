@@ -209,7 +209,7 @@ export async function collectFilm(desk, draftId, vw = hostApi('video'), requeste
   if (!job?.project || !vw?.latestFilm) return { video: have, waiting: Boolean(job) }
   if (legacyJob && have?.path && !have.film) return { video: have, waiting: false }
   let film = await vw.latestFilm({ studio: job.studio, project: job.project })
-  if (legacyJob && film?.file) {
+  if (legacyJob && film?.file && !film.generated && !film.localAnimation) {
     // A generic preview may be a shot. Resolve the producing build's exact final target.
     const match = /^\.hypit[/\\]results[/\\]\d{4}-\d{2}-\d{2}[/\\](bld_[\w-]+)[/\\]/u.exec(relative(job.project, film.file))
     film = match ? await vw.remakeResult({ project: job.project, buildId: match[1], output: 'final.video' }).catch(error => {
@@ -224,7 +224,7 @@ export async function collectFilm(desk, draftId, vw = hostApi('video'), requeste
   if (film.bytes > 500 * 1024 * 1024) throw fail('TOO_LARGE', '成片超过 500 MB，请在视频工作台导出一个小一点的版本。')
   const { readFile } = await import('node:fs/promises')
   const item = await desk.addMedia(draftId, { role: 'video', platform, slot: 0, data: await readFile(film.file),
-    source: (job.studio === 'hypit' ? 'Hypit · ' : '网感口播 · ') + (film.label || '成片'),
+    source: (job.studio === 'hypit' ? 'Hypit · ' : '实录剪辑 · ') + (film.label || '成片'),
     ...(legacyJob && { legacyFilm: { project: job.project, at: job.at, previous: have?.film, mark } }) })
   if (legacyJob) return { video: filmOf(await desk.draft(draftId), platform), waiting: false, arrived: Boolean(item) }
   const next = await desk.noteFilm(draftId, mark, platform)

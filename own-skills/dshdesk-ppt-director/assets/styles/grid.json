@@ -1,0 +1,25 @@
+{
+  "id": "grid",
+  "version": 1,
+  "name": "国际网格",
+  "family": "信息设计",
+  "colors": {
+    "paper": "F4F3ED",
+    "ink": "192A25",
+    "accent": "BE492B",
+    "muted": "53645C",
+    "line": "CFD4C6",
+    "panel": "FFFFFF"
+  },
+  "fonts": {
+    "display": "PingFang SC",
+    "body": "PingFang SC",
+    "number": "Arial"
+  },
+  "direction": "用严格对齐和清楚的数字层次组织信息。适合讲测量、变化与行动。",
+  "artDirection": {
+    "typography": "数字与单位分层，用基线对齐把比较项串起来。",
+    "imagery": "给现场图保留登记表、钟面等能说明口径的局部；数据关系可直接交给原生图表。",
+    "motion": "先亮比较基准，再揭示与它有关的值；两个状态保持同一标尺。"
+  }
+}

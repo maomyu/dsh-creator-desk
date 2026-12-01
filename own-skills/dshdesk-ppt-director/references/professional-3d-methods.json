@@ -1,0 +1,62 @@
+{
+  "frame-illusion": {
+    "name": "破框错视",
+    "visible": "先建立可辨认的展框或前沿，再让主体越过它，通过遮挡关系改变观众对前后深度的判断。",
+    "reference": "https://cekai.us/works/3d-ooh-for-nike-airmax-day-2022-this-giant-display-is-located-in-shinjuku-tokyo/"
+  },
+  "continuous-morph": {
+    "name": "连续形变",
+    "visible": "一个可追踪的轮廓、结构或动作贯穿形态演化，观众能看出什么发生了变化以及它从哪里变化而来。",
+    "reference": "https://www.universaleverything.com/art/walking-city"
+  },
+  "spatial-walkthrough": {
+    "name": "空间漫游",
+    "visible": "观众或讲者沿空间路径抵达不同站位，出现先前被遮挡的对象或不同的空间关系。",
+    "reference": "https://bruno-simon.com/"
+  },
+  "orthographic-linework": {
+    "name": "正投影与线描对照",
+    "visible": "把实物视图与同尺度、同方向的正投影线图配准，使轮廓、接缝或尺寸可以逐处对应。",
+    "reference": "https://www.wessexarch.co.uk/news/recording-netheravon-cremation-urn"
+  },
+  "surface-rollout": {
+    "name": "曲面展开",
+    "visible": "弯曲表面与展开图有可以找回的对应点，绕到背面的纹样、路径或文字可以连续阅读。交代影响解读的变形。",
+    "reference": "https://diglib.eg.org/server/api/core/bitstreams/686df5ff-d87a-43e1-b073-2cf119ad5721/content"
+  },
+  "raking-light": {
+    "name": "掠射光与表面形貌",
+    "visible": "在同一表面位置改变入射光向或对照纹理与侧光几何，让观众能辨认起伏、浅刻或凹凸。注明实采或模拟光照。",
+    "reference": "https://humanities-research.exeter.ac.uk/rti/textured-pot.html"
+  },
+  "exploded-mechanism": {
+    "name": "分件拆解与机械联动",
+    "visible": "分开、合回或联动真实分件或明确标示的示意部件，揭示接合、传动或装配关系；分件和联动合计一类。",
+    "reference": "https://ciechanow.ski/mechanical-watch/"
+  },
+  "volume-multiscale": {
+    "name": "体数据切片与跨尺度观察",
+    "visible": "通过有依据的体数据逐层观察内部，或将整体中选定的位置配准到具有新增细节的数据层。说明数据来源或仿真条件；普通相机放大不足以计入。",
+    "reference": "https://human-organ-atlas.esrf.fr/explore/organ/heart/UCL-ZCR-2337"
+  },
+  "evidence-reconstruction": {
+    "name": "现状与有证据的复原对照",
+    "visible": "同一对象的现状与复原状态可对齐比较，并可指出具体依据和推测范围。",
+    "reference": "https://artmuseum.indiana.edu/exhibitions/2024-08-03-septimius-severus-julia-domna.html"
+  },
+  "physics-cause-effect": {
+    "name": "物理过程与结果并看",
+    "visible": "改变一个有含义的物理条件，画面关联显示过程和结果，讲者或观众能追踪两者的因果关系。",
+    "reference": "https://ciechanow.ski/cameras-and-lenses/"
+  },
+  "temporal-trajectory": {
+    "name": "时间轨迹回放",
+    "visible": "沿时间推进或回退，对象相对固定参照的位置或历程随之变化，能对读至少两个时刻。只记录镜头运动不足以计入。",
+    "reference": "https://science.nasa.gov/eyes/"
+  },
+  "true-scale-context": {
+    "name": "实物尺度与场景参照",
+    "visible": "把对象与已知尺寸的实体在同一比例下呈现，或经校准按实物尺度放置，让观众直接判断大小与空间占用。",
+    "reference": "https://science.nasa.gov/blogs/eyes/2026/08/04/nasas-eyes-software-july-release-notes/"
+  }
+}

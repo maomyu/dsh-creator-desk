@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readFile } from "node:fs/promises";
+import { open } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 import { VoiceEngine } from "./engine.js";
 import { failure } from "./store.js";
@@ -221,51 +222,68 @@ export function apply(ctx, config = {}) {
       try {
         const q = new URL(request.url).searchParams;
         const audio = await engine.audio(q.get("jobId"));
-        const buffer = await readFile(audio.path);
-        const h = {
-          "Content-Type": audio.mime,
-          "Content-Length": String(buffer.length),
-          "Accept-Ranges": "bytes",
-          "Cache-Control": "private, max-age=3600",
-          "X-Content-Type-Options": "nosniff",
-        };
-        if (q.get("download"))
-          h["Content-Disposition"] = disposition(audio.filename);
-        const range = request.headers.get("range");
-        if (range) {
-          const m = /^bytes=(\d*)-(\d*)$/u.exec(range);
-          if (!m)
-            return new Response(null, {
-              status: 416,
-              headers: { "Content-Range": "bytes */" + buffer.length },
+        const fh = await open(audio.path, "r");
+        let streaming = false;
+        try {
+          const { size } = await fh.stat();
+          const h = {
+            "Content-Type": audio.mime,
+            "Content-Length": String(size),
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+          };
+          if (q.get("download"))
+            h["Content-Disposition"] = disposition(audio.filename);
+          const range = request.headers.get("range");
+          if (range) {
+            const m = /^bytes=(\d*)-(\d*)$/u.exec(range);
+            if (!m)
+              return new Response(null, {
+                status: 416,
+                headers: { "Content-Range": "bytes */" + size },
+              });
+            const start = m[1]
+              ? Number(m[1])
+              : Math.max(0, size - Number(m[2]));
+            const end =
+              m[1] && m[2]
+                ? Math.min(size - 1, Number(m[2]))
+                : size - 1;
+            if (
+              !Number.isSafeInteger(start) ||
+              !Number.isSafeInteger(end) ||
+              start > end ||
+              start >= size
+            )
+              return new Response(null, {
+                status: 416,
+                headers: { "Content-Range": "bytes */" + size },
+              });
+            const stream = fh.createReadStream({
+              start,
+              end,
+              signal: request.signal,
             });
-          const start = m[1]
-            ? Number(m[1])
-            : Math.max(0, buffer.length - Number(m[2]));
-          const end =
-            m[1] && m[2]
-              ? Math.min(buffer.length - 1, Number(m[2]))
-              : buffer.length - 1;
-          if (
-            !Number.isSafeInteger(start) ||
-            !Number.isSafeInteger(end) ||
-            start > end ||
-            start >= buffer.length
-          )
-            return new Response(null, {
-              status: 416,
-              headers: { "Content-Range": "bytes */" + buffer.length },
+            const response = new Response(Readable.toWeb(stream), {
+              status: 206,
+              headers: {
+                ...h,
+                "Content-Length": String(end - start + 1),
+                "Content-Range": `bytes ${start}-${end}/${size}`,
+              },
             });
-          return new Response(buffer.subarray(start, end + 1), {
-            status: 206,
-            headers: {
-              ...h,
-              "Content-Length": String(end - start + 1),
-              "Content-Range": `bytes ${start}-${end}/${buffer.length}`,
-            },
-          });
+            streaming = true;
+            return response;
+          }
+          if (size === 0) return new Response(new Uint8Array(0), { headers: h });
+          const stream = fh.createReadStream({ signal: request.signal });
+          const response = new Response(Readable.toWeb(stream), { headers: h });
+          streaming = true;
+          return response;
+        } finally {
+          if (!streaming) await fh.close();
         }
-        return new Response(buffer, { headers: h });
       } catch (e) {
         return problem(e);
       }

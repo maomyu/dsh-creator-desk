@@ -190,7 +190,7 @@ test('复刻方案：每一镜标明画面怎么来；台词和画面一定重�
   assert.equal(states(cur, 'douyin').make, 'now')
 
   const made = []
-  const video = { version: 4, createHypit: async (r) => { made.push(r); return { project: '/Users/x/Hypit/p', name: 'p' } }, hypitState: async () => ({ stage: 'check', counts: {}, film: false, executable: { found: true }, runtime: { ready: false, note: '' } }), latestFilm: async () => null }
+  const video = { version: 5, createHypit: async (r) => { made.push(r); return { project: '/Users/x/Hypit/p', name: 'p' } }, hypitState: async () => ({ stage: 'check', counts: {}, film: false, executable: { found: true }, runtime: { ready: false, note: '' } }), latestFilm: async () => null }
   const making = new Making({ desk, directory: dir, video: () => video, image: () => null, radar: () => null })
   await assert.rejects(making.startHypit({ draftId: d.id, platform: 'douyin' }), { code: 'ASSETS_MISSING' })
   await desk.addMedia(d.id, { role: 'asset', platform: 'douyin', slot: 0, data: mp4() })
@@ -215,35 +215,27 @@ test('复刻方案：每一镜标明画面怎么来；台词和画面一定重�
   assert.equal(hypitBrief({ title: 't', platform: '抖音', seconds: 20, body: { shots: SHOTS } }).includes('## 分镜'), true)
 })
 
-test('网感口播：定稿后才能交给视频工作台；整片包装把母画风带过去；录音和稿子逐句对', async () => {
+test('实录剪辑：定稿后才能交给视频工作台；录音和稿子逐句对；讲解动画画风从视频工作台读取', async () => {
   const { desk, d, dir } = await setup()
   await desk.saveVersion(d.id, 'douyin', { title: '口播', shots: SHOTS })
   const got = []
   const video = {
-    version: 4,
+    version: 5,
     importTalk: async (r) => { got.push(r); return { project: 'clip-1', title: r.title } },
-    setTalkVisual: async (r) => { got.push(r); return r },
     talkState: async () => ({ status: 'ready', progress: 1, title: '口播', versions: 0, error: '', sentences: [
       { start: 0, end: 3, text: SHOTS[0].line, deleted: false }, { start: 3, end: 5, text: '呃这句我重新说一下', deleted: false },
       { start: 5, end: 8, text: '冷萃要磨得粗一点才行。', deleted: false }, { start: 8, end: 11, text: SHOTS[3].line, deleted: false }, { start: 11, end: 12, text: '删掉的一句废话', deleted: true },
     ] }),
     latestFilm: async () => null,
-    artStyles: async () => ({ styles: [{ id: 'F03', name: '编辑出版', familyName: '出版', definition: '', previewFile: '', branches: [{ id: 'b1', name: '暖调' }] }], orchestrations: [{ id: 'G04', name: '并行对照' }] }),
+    animationStyles: () => ({ styles: [{ id: '黑底科技', name: '黑底科技', category: '科技感', summary: '黑底霓虹数据风', suitableFor: '适合讲工具和原理', preview: '/tmp/a.jpg', previews: ['/tmp/a.jpg'], size: '1080×1920', source: 'bundled' }] }),
   }
   const making = new Making({ desk, directory: dir, video: () => video, image: () => ({ version: 2, styles: async () => ({ styles: [{ name: 'style-a', title: 'A' }] }) }), radar: () => null })
   await desk.addMedia(d.id, { role: 'take', platform: 'douyin', slot: 0, data: mp4() })
   await assert.rejects(making.startTalk({ draftId: d.id, platform: 'douyin' }), { code: 'NOT_FINAL' })
   await desk.setFinal(d.id, 'douyin')
-  await assert.rejects(desk.setPack(d.id, 'douyin', { kind: 'full' }), { code: 'NO_STYLE' })
-  await desk.setPack(d.id, 'douyin', { kind: 'full', styleId: 'F03', styleName: '编辑出版', branchId: 'b1', branchName: '暖调' })
   await making.startTalk({ draftId: d.id, platform: 'douyin' })
   assert.deepEqual(got[0].lines, SHOTS.map((s) => s.line))
-  assert.deepEqual(got[0].visual, { styleId: 'F03', branchId: 'b1' })
   assert.match(got[0].file, /take-.*\.mp4$/)
-  assert.match(got[0].task, /母画风「编辑出版」.*先报范围和花费/)
-  // Changing the dressing afterwards follows the recording that was already handed over.
-  await making.setPack({ id: d.id, platform: 'douyin', pack: { kind: 'plain' } })
-  assert.deepEqual(got[1], { project: 'clip-1', visual: null })
   const state = await making.jobState({ draftId: d.id, platform: 'douyin' })
   assert.deepEqual(state.compare.missed.map((m) => m.index), [1], 'the second line was never said')
   assert.equal(state.compare.slips[0].index, 2)
@@ -251,10 +243,10 @@ test('网感口播：定稿后才能交给视频工作台；整片包装把母�
   assert.equal(state.talk.sentences, 5)
   // The two libraries come from the other workbenches, not from the desk.
   assert.equal((await making.styles()).styles[0].name, 'style-a')
-  assert.equal((await making.artStyles()).styles[0].branches[0].name, '暖调')
+  assert.equal((await making.animationStyles()).styles[0].name, '黑底科技')
   const none = new Making({ desk, directory: dir, video: () => ({}), image: () => ({}), radar: () => null })
   assert.equal((await none.styles()).available, false)
-  assert.match((await none.artStyles()).reason, /视频工作台/)
+  assert.match((await none.animationStyles()).reason, /视频工作台/)
   assert.deepEqual(compareTalk(['一句完整的话'], [{ text: '一句完整的话。', start: 0 }]), { missed: [], slips: [], extra: [], matched: 1 })
   // What a real recogniser returns: one script line cut into several sentences, a false start in between.
   const real = compareTalk(
@@ -447,7 +439,7 @@ test('参考视频：用户自己上传，本机切镜取画面；原片留在�
   const image = { version: 2, generate: async (r) => { asked.push(r); return { images: [{ buffer: png(7), mime: 'image/png' }], product: 'Seedream' } } }
   const created = []
   const root = join(dir, 'Hypit')
-  const video = { version: 4, createHypit: async ({ title, brief, task }) => { const { mkdir } = await import('node:fs/promises'); const p = join(root, 'p1'); await mkdir(join(p, 'notes'), { recursive: true }); created.push({ title, brief, task }); return { project: p, name: 'p1' } } }
+  const video = { version: 5, createHypit: async ({ title, brief, task }) => { const { mkdir } = await import('node:fs/promises'); const p = join(root, 'p1'); await mkdir(join(p, 'notes'), { recursive: true }); created.push({ title, brief, task }); return { project: p, name: 'p1' } } }
   const m2 = new Making({ desk, directory: dir, video: () => video, image: () => image, radar: () => null })
   await desk.savePlan(d.id, 'douyin', {}, { final: true })
   await assert.rejects(m2.startHypit({ draftId: d.id, platform: 'douyin' }), { code: 'ASSETS_MISSING' })

@@ -1,12 +1,11 @@
 import { Service } from '@deepseek-ai/cordis'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { stat } from 'node:fs/promises'
+import { realpath, stat } from 'node:fs/promises'
 import { basename, join, resolve as resolvePath, sep } from 'node:path'
 import { SERVICE } from './typert.js'
 import { buildPlan, buildTask } from './prompt.js'
 import { createProjectCommands } from './project-commands.js'
 import { requireMediaDesk } from './media-desk.js'
-import { installVideoArtStyleSkills } from './video-art-styles.js'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import {projectBuild} from './project-production.js'
 import {createGenerationTool, GENERATION_GUIDE, GENERATION_TOOL, generatedVersions} from './video-generation.js'
@@ -16,9 +15,9 @@ import { ProductionJobs } from './production-jobs.js'
 import { filmPosterOf } from './video-card.js'
 import { homedir } from 'node:os'
 import { invokeVideoTool, VIDEO_TOOL_NAMES, createVideoTools, ensureSkills, VIDEO_SKILLS, VIDEO_ROUTING } from './video-tools.js'
-import { TalkingHeadStudio, clipSummary, TOOL_NAME as CLIP_TOOL } from './talking-head/studio.js'
-import { buildVideoPath, listBuilds, readChunk } from './hypit-films.js'
-import { executable as findBinary, run as runProcess } from './talking-head/process.js'
+import { FootageStore } from './footage/store.js'
+import { buildVideoPath, listBuilds, projectLocalVideos, readChunk } from './hypit-films.js'
+import { executable as findBinary, run as runProcess } from './process.js'
 import { summarizeEvents } from './session-access.js'
 import { workerActivity } from './worker-activity.js'
 import { ChatHistory } from './chat-history.js'
@@ -67,7 +66,6 @@ class HypitWorkbench extends TypertRemoteService {
     this.allowed = new Set()
     this.executorCache = { at: 0, key: '', value: null }
     this.history = new ChatHistory()
-    installVideoArtStyleSkills(this.ctx)
     this.toolNames = [...VIDEO_TOOL_NAMES, GENERATION_TOOL]
     ctx.inject?.(['mediaProviders'], inner => {
       inner.effect?.(() => inner.mediaProviders.registerConsumer({ id: 'hypit-video-generation', label: '视频工作台', kinds: ['video'] }))
@@ -75,9 +73,18 @@ class HypitWorkbench extends TypertRemoteService {
     this.installTools()
     this.clips = null
     try {
-      this.clips = new TalkingHeadStudio(ctx, { directory: config?.talkingHead?.directory ?? config?.clipDirectory, node: config?.node, python: config?.python })
+      const directory = config?.talkingHead?.directory ?? config?.clipDirectory
+      if (!directory) throw new Error('实录剪辑缺少存储目录配置')
+      const store = new FootageStore(directory, { node: config?.node, python: config?.python })
+      this.clips = {
+        store,
+        init: () => store.init(),
+        environment: () => store.environment(),
+        dispose: () => store.dispose(),
+      }
+      ctx.effect?.(() => async () => { await store.dispose() })
     } catch (error) {
-      ctx?.logger?.warn?.('video-workbench: 网感口播未启用 (%s)', error?.message ?? error)
+      ctx?.logger?.warn?.('video-workbench: 实录剪辑未启用 (%s)', error?.message ?? error)
     }
   }
 
@@ -95,8 +102,9 @@ class HypitWorkbench extends TypertRemoteService {
    *   const vw = globalThis.__dshVideoWorkbenchHost
    *   const film = await vw.latestFilm({ studio: 'hypit', project })   // → { file, mime, label, createdAt } | null
    *
-   * Version 4 adds artStyles / importTalk / setTalkVisual / talkState /
-   * createHypit / hypitState / environment: see ./plugin-api.js.
+   * Version 5 replaces artStyles/setTalkVisual with animationStyles, and keeps
+   * importTalk (without visual) / talkState / createHypit / hypitState /
+   * environment: see ./plugin-api.js.
    */
   exposeForPlugins(options) {
     const api = createPluginApi(this, options)
@@ -146,24 +154,55 @@ class HypitWorkbench extends TypertRemoteService {
       if (!this.clips || typeof input.project !== 'string' || !input.project) return null
       const project = await this.clips.store.get(input.project).catch(() => null)
       const version = project?.versions?.at(-1)
-      if (!version) return null
-      const file = join(this.clips.store.root(project.id), 'outputs', version.id + '.mp4')
-      const info = await stat(file).catch(() => null)
-      return info?.isFile() ? { file, mime: 'video/mp4', label: version.label || '口播成片', createdAt: version.createdAt, bytes: info.size } : null
+      let clipFilm = null
+      if (version) {
+        const file = join(this.clips.store.root(project.id), 'outputs', version.id + '.mp4')
+        const info = await stat(file).catch(() => null)
+        if (info?.isFile()) clipFilm = { file, mime: 'video/mp4', label: version.label || '口播成片', createdAt: version.createdAt, bytes: info.size }
+      }
+      const generated = this.native && (await generatedVersions(this.native.base, { id: 'clip:' + input.project, kind: 'clip' })).at(-1)
+      if (generated && (!clipFilm || generated.createdAt > (Date.parse(clipFilm.createdAt) || 0))) {
+        const info = await stat(generated.file).catch(() => null)
+        if (info?.isFile()) return { file: generated.file, mime: generated.mime, label: generated.label, createdAt: new Date(generated.createdAt).toISOString(), bytes: info.size, generated: true }
+      }
+      return clipFilm
     }
     const root = typeof input.project === 'string' ? input.project : ''
-    if (!root || !this.allowed.has(root)) return null
-    const generated = this.native && (await generatedVersions(this.native.base, { id: projectKey(root), kind: 'project' })).at(-1)
-    const builds = await listBuilds(root)
-    const build = builds.find(item => item.outcome === 'complete' && item.video) || builds.find(item => item.video)
-    if (generated && (!build || generated.createdAt > (Date.parse(build.finishedAt) || 0))) {
-      const info = await stat(generated.file)
-      return { file: generated.file, mime: generated.mime, label: generated.label, createdAt: new Date(generated.createdAt).toISOString(), bytes: info.size }
+    if (!root) return null
+    if (!this.allowed.has(root)) {
+      const targetReal = await realpath(root).catch(() => '')
+      const underConfiguredRoot = targetReal && (await Promise.all((this.roots || []).map(async r => {
+        const baseReal = await realpath(r).catch(() => '')
+        return Boolean(baseReal && (targetReal === baseReal || targetReal.startsWith(baseReal + sep)))
+      }))).some(Boolean)
+      const info = underConfiguredRoot ? await stat(targetReal).catch(() => null) : null
+      if (!info?.isDirectory()) return null
+      this.allowed.add(root)
     }
-    if (!build) return null
-    const { file, mediaType } = await buildVideoPath(root, build.id)
-    const info = await stat(file).catch(() => null)
-    return info?.isFile() ? { file, mime: mediaType, label: build.targets?.[0] || 'Hypit 成片', createdAt: build.finishedAt, bytes: info.size } : null
+    const [generatedList, builds, localList] = await Promise.all([
+      this.native ? generatedVersions(this.native.base, { id: projectKey(root), kind: 'project' }) : [],
+      listBuilds(root),
+      projectLocalVideos(root),
+    ])
+    const generated = generatedList.at(-1)
+    const build = builds.find(item => item.outcome === 'complete' && item.video) || builds.find(item => item.video)
+    const localVideo = localList.at(-1)
+    const candidates = []
+    if (generated) {
+      const info = await stat(generated.file).catch(() => null)
+      if (info?.isFile()) candidates.push({ ts: generated.createdAt || 0, value: { file: generated.file, mime: generated.mime, label: generated.label, createdAt: new Date(generated.createdAt).toISOString(), bytes: info.size, generated: true } })
+    }
+    if (build) {
+      const { file, mediaType } = await buildVideoPath(root, build.id)
+      const info = await stat(file).catch(() => null)
+      if (info?.isFile()) candidates.push({ ts: Date.parse(build.finishedAt) || 0, value: { file, mime: mediaType, label: build.targets?.[0] || 'Hypit 成片', createdAt: build.finishedAt, bytes: info.size } })
+    }
+    if (localVideo) {
+      candidates.push({ ts: localVideo.createdAt || 0, value: { file: localVideo.file, mime: localVideo.mime, label: localVideo.label, createdAt: new Date(localVideo.createdAt).toISOString(), bytes: localVideo.bytes, localAnimation: Boolean(localVideo.localAnimation) } })
+    }
+    if (!candidates.length) return null
+    candidates.sort((a, b) => b.ts - a.ts)
+    return candidates[0].value
   }
 
   /**
@@ -234,7 +273,7 @@ class HypitWorkbench extends TypertRemoteService {
     if (input.op.startsWith('native-'))return nativeRequest(this,input,signal)
     if (input.op.startsWith('chat-') && !['chat-answer','chat-poll'].includes(input.op))throw Error('以前的对话仅供查看。')
     if (input.op === 'overview') return await this.overview(input, signal)
-    if (input.op.startsWith('th_')) return await this.clipOp(input, signal)
+    if (input.op === 'th_media') return await this.clipMedia(input, signal)
     if (input.op === 'builds') {
       const root = await this.requireProject(input?.path, signal)
       const builds = await listBuilds(root)
@@ -338,10 +377,6 @@ class HypitWorkbench extends TypertRemoteService {
     for (const name of ['agentDefaultModel', 'llm', 'models', 'providers', 'agents', 'sessions']) {
       try { report.services[name] = names(ctx[name]) } catch (reason) { report.services[name] = String(reason) }
     }
-    try {
-      const { writeFileSync } = await import('node:fs')
-      writeFileSync('/tmp/hw-model-dump.json', JSON.stringify(report, null, 2))
-    } catch {}
     return report
   }
 
@@ -423,18 +458,10 @@ class HypitWorkbench extends TypertRemoteService {
     return made
   }
 
-  /** Panel ops for 网感口播: `th_<op>` maps to the studio op `<op>`. */
-  async clipOp(input, signal) {
-    if (!this.clips) throw Object.assign(new Error('网感口播没有启用。'), { code: 'unavailable' })
-    const op = input.op.slice(3)
-    const allowed = new Set(['environment', 'films', 'film_image', 'list', 'get', 'status', 'media', 'job', 'cancel', 'edit', 'render', 'transcribe', 'transcript', 'rename',
-      'upload_begin', 'upload_chunk', 'upload_finish', 'upload_cancel', 'import',
-      'styles', 'style_preview', 'art_style',
-      'image_settings', 'image_settings_save', 'image_settings_import', 'images_list', 'generate_images', 'image_preview', 'image_media', 'image_use'])
-    if (!allowed.has(op)) throw Object.assign(new Error('这项口播操作无法识别。'), { code: 'invalid-request' })
-    const result = await this.clips.dispatch({ ...input, op }, signal)
-    if (op === 'get' || op === 'status') return { ...result, summary: result.project ? clipSummary(result.project) : null }
-    return result
+  /** Fallback chunked media streaming for footage clips (`th_media`). */
+  async clipMedia(input, signal) {
+    if (!this.clips) throw Object.assign(new Error('实录剪辑未启用。'), { code: 'unavailable' })
+    return this.clips.store.media(input, signal)
   }
 
   projectVideo(root, raw) {
@@ -548,17 +575,9 @@ class HypitWorkbench extends TypertRemoteService {
    * the background; the panel polls `chat-poll` for progress.
    */
   /**
-   * A chat target is either a scanned Hypit project (`path`) or a 网感口播
-   * clip (`clip`). Returns { key, cwd, kind, project? }.
+   * A chat target is a scanned Hypit project (`path`). Returns { key, cwd, kind }.
    */
   async resolveTarget(input, signal) {
-    if (input?.clip) {
-      if (!this.clips) throw Object.assign(new Error('网感口播没有启用。'), { code: 'unavailable' })
-      const project = await this.clips.store.get(String(input.clip)).catch(() => null)
-      if (!project) throw Object.assign(new Error('这条口播不存在或已被删除。'), { code: 'unknown-project' })
-      const cwd = this.clips.store.root(project.id)
-      return { key: 'clip:' + project.id, cwd, kind: 'clip', project }
-    }
     const root = await this.requireProject(input?.path, signal)
     return { key: root, cwd: root, kind: 'hypit' }
   }

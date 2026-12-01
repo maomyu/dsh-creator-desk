@@ -7,7 +7,7 @@
  * program's sections (frame spans) and `@hypit/timeline Timeline` the fps.
  * The panel only shows read-only facts from these files.
  */
-import { open, readdir, readFile, stat } from 'node:fs/promises'
+import { open, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 const VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime'])
@@ -15,6 +15,16 @@ const IMAGE_TYPES = new Set(['image/png', 'image/jpeg'])
 const BUILD_ID = /^bld_[\w-]{6,80}$/u
 const DATE_DIR = /^\d{4}-\d{2}-\d{2}$/u
 const MAX_BUILDS = 30
+const BUILD_CACHE_MAX = 200
+const buildCache = new Map()
+
+function cacheBuild(dir, key, value) {
+  if (buildCache.has(dir)) buildCache.delete(dir)
+  buildCache.set(dir, { key, value })
+  while (buildCache.size > BUILD_CACHE_MAX) {
+    buildCache.delete(buildCache.keys().next().value)
+  }
+}
 
 async function readJson(file) {
   try { return JSON.parse(await readFile(file, 'utf8')) } catch { return null }
@@ -32,8 +42,14 @@ function prettyName(name) {
 
 /** Summarise one build folder. Returns null when it has no playable video. */
 export async function readBuild(dir) {
-  const result = await readJson(path.join(dir, 'result.json'))
-  if (!result || result.format !== 'hypit.build-result@1') return null
+  const resultFile = path.join(dir, 'result.json')
+  const meta = await stat(resultFile).catch(() => null)
+  if (!meta?.isFile()) { buildCache.delete(dir); return null }
+  const cacheKey = `${meta.mtimeMs}:${meta.size}`
+  const hit = buildCache.get(dir)
+  if (hit && hit.key === cacheKey) return hit.value
+  const result = await readJson(resultFile)
+  if (!result || result.format !== 'hypit.build-result@1') { cacheBuild(dir, cacheKey, null); return null }
   const outputs = Object.entries(result.outputs ?? {})
   const videos = []
   const images = []
@@ -65,7 +81,7 @@ export async function readBuild(dir) {
       }
     }
   }
-  if (!videos.length) return null
+  if (!videos.length) { cacheBuild(dir, cacheKey, null); return null }
   windows.sort((a, b) => a.start - b.start)
   const chapters = windows.map((window, index) => ({
     index,
@@ -75,7 +91,7 @@ export async function readBuild(dir) {
     purpose: '',
   }))
   const id = path.basename(dir)
-  return {
+  const summary = {
     id,
     dir,
     source: result.source?.id ?? '',
@@ -90,6 +106,8 @@ export async function readBuild(dir) {
     stills: images,
     chapters,
   }
+  cacheBuild(dir, cacheKey, summary)
+  return summary
 }
 
 /** All builds with a video, newest first. */
@@ -98,9 +116,10 @@ export async function listBuilds(projectRoot) {
   const days = (await readdir(results).catch(() => [])).filter(name => DATE_DIR.test(name)).sort().reverse()
   const builds = []
   for (const day of days) {
-    const ids = (await readdir(path.join(results, day)).catch(() => [])).filter(name => BUILD_ID.test(name)).sort().reverse()
-    for (const id of ids) {
-      const build = await readBuild(path.join(results, day, id))
+    const dayDir = path.join(results, day)
+    const ids = (await readdir(dayDir).catch(() => [])).filter(name => BUILD_ID.test(name)).sort().reverse()
+    const parsed = await Promise.all(ids.map(id => readBuild(path.join(dayDir, id))))
+    for (const build of parsed) {
       if (build) builds.push({ ...build, day })
       if (builds.length >= MAX_BUILDS) return builds
     }
@@ -120,7 +139,7 @@ export async function buildVideoPath(projectRoot, buildId, which = 0) {
   return { file, mediaType: video.mediaType }
 }
 
-/** Read one chunk of a file as base64 (same protocol as 网感口播 media). */
+/** Read one chunk of a file as base64 (same protocol as footage clip media). */
 export async function readChunk(file, offset = 0, mime = 'video/mp4', size = 256 * 1024) {
   const info = await stat(file)
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > info.size) throw new Error('无效媒体位置')
@@ -132,4 +151,65 @@ export async function readChunk(file, offset = 0, mime = 'video/mp4', size = 256
   } finally {
     await handle.close()
   }
+}
+
+const LOCAL_VIDEO_EXT = /\.(?:mp4|m4v|mov)$/iu
+const LOCAL_MATERIAL_RE = /(?:^|[\s_.｜|-])(?:ref(?:erence)?|source|shot|scene|sample|preview|take|tmp|temp|raw)(?:[\s_.-]|\d|$)|参考(?:视频|原片|素材)|分镜|素材片段|样片|测试片|预览片|^原片(?:[.：:｜]|$)|镜头\s*\d/iu
+export const LOCAL_VIDEO_PREFIX = 'local:'
+
+/**
+ * Scan project-local finished video outputs (e.g. explainer animation MP4s in
+ * `<project>/动画/动画.mp4`, `<project>/成片.mp4`, `<project>/outputs/*.mp4`).
+ */
+export async function projectLocalVideos(projectDir) {
+  if (!projectDir || typeof projectDir !== 'string') return []
+  const rootReal = await realpath(projectDir).catch(() => '')
+  if (!rootReal) return []
+  const subdirs = ['动画', '', 'outputs']
+  const found = []
+  const seen = new Set()
+  for (const sub of subdirs) {
+    const dir = sub ? path.join(rootReal, sub) : rootReal
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      if (!entry.isFile() || entry.name.startsWith('.') || !LOCAL_VIDEO_EXT.test(entry.name)) continue
+      if (LOCAL_MATERIAL_RE.test(entry.name)) continue
+      const full = path.join(dir, entry.name)
+      const fileReal = await realpath(full).catch(() => '')
+      if (!fileReal || !fileReal.startsWith(rootReal + path.sep) || seen.has(fileReal)) continue
+      const info = await stat(fileReal).catch(() => null)
+      if (!info?.isFile() || !info.size) continue
+      seen.add(fileReal)
+      const rel = path.relative(rootReal, fileReal).split(path.sep).join('/')
+      const base = path.basename(entry.name, path.extname(entry.name))
+      const label = sub === '动画'
+        ? (base === '动画' ? '讲解动画' : `讲解动画 · ${base}`)
+        : (base || '本地成片')
+      found.push({
+        id: LOCAL_VIDEO_PREFIX + rel,
+        label,
+        full: true,
+        localAnimation: sub === '动画',
+        file: fileReal,
+        bytes: info.size,
+        mime: path.extname(fileReal).toLowerCase() === '.mov' ? 'video/quicktime' : 'video/mp4',
+        createdAt: Math.round(info.mtimeMs),
+      })
+    }
+  }
+  return found.sort((a, b) => a.createdAt - b.createdAt)
+}
+
+export async function resolveLocalVideo(projectDir, versionId) {
+  if (!projectDir || typeof versionId !== 'string' || !versionId.startsWith(LOCAL_VIDEO_PREFIX)) return null
+  const rel = versionId.slice(LOCAL_VIDEO_PREFIX.length)
+  if (!rel || rel.includes('\0') || rel.startsWith('/') || rel.includes('..') || !LOCAL_VIDEO_EXT.test(rel)) return null
+  const rootReal = await realpath(projectDir).catch(() => '')
+  if (!rootReal) return null
+  const full = path.join(rootReal, rel)
+  const fileReal = await realpath(full).catch(() => '')
+  if (!fileReal || !fileReal.startsWith(rootReal + path.sep)) return null
+  const info = await stat(fileReal).catch(() => null)
+  if (!info?.isFile() || !info.size) return null
+  return { file: fileReal, mediaType: path.extname(fileReal).toLowerCase() === '.mov' ? 'video/quicktime' : 'video/mp4' }
 }

@@ -2,8 +2,8 @@
  * 一篇稿在每个平台上按形式保存。视频的内部制作路径由对话根据用户需求选用。
  *
  *   形式 form     note 图文 | video 视频 | article 长文（只有公众号）
- *   做法 way      talk 网感口播 | clone 复刻原片（只有视频）
- *                 「不出镜成片」0.5 起不再新建：复刻原片没有原片时就是它；旧稿的 free 照常显示、导出
+ *   做法 way      talk 实录剪辑（真人出镜/录屏） | animation 讲解动画（不出镜） | clone 一比一复刻（只有视频）
+ *                 旧稿的 free（不出镜成片）照常显示、导出
  *
  * 每种组合是一条有顺序的流程；「定稿」是一道闸，没定稿后面的步骤不解锁。
  * Pure functions: the store keeps the data, the page and the assistant read
@@ -11,13 +11,14 @@
  */
 
 export const FORMS = { note: '图文', video: '视频', article: '长文' }
-export const WAYS = { talk: '网感口播', clone: '复刻原片', free: '不出镜成片' }
+export const WAYS = { talk: '实录剪辑', animation: '讲解动画', clone: '一比一复刻', free: '不出镜成片' }
 /** Current production tools use these paths. Older free drafts still resolve. */
-export const NEW_WAYS = ['talk', 'clone']
+export const NEW_WAYS = ['talk', 'animation', 'clone']
 export const WAY_HINT = {
-  talk: '你出镜照稿录，工作台对稿和剪辑',
+  talk: '真人出镜或录屏：逐句删句出粗剪，需要时交给剪辑 Agent 精剪',
+  animation: '不出镜讲解动画：一段配音配竖屏风格动画，先审 3 张静帧再渲染',
   clone: '学原片的结构；画面用你的素材，缺的再生成',
-  free: '按脚本生成画面和配音，不用拍',
+  free: '旧版不出镜成片（只读保留）',
 }
 
 /**
@@ -39,8 +40,6 @@ export const FORMS_OF = { douyin: ['note', 'video'], xiaohongshu: ['note', 'vide
 
 /** Where each picture style comes from. */
 export const LOOKS = { source: '跟对标', library: '风格库', auto: '助手定' }
-/** How a talking-head film is dressed. */
-export const PACKS = { plain: '只剪不包装', captions: '字幕花字', full: '整片包装', source: '跟对标' }
 
 /**
  * How each shot of a remake gets its picture. Hypit tells these apart when it
@@ -190,7 +189,7 @@ export function originOf(draft) {
   return { platform: s.platform, form: s.form === 'image' ? 'note' : s.form === 'video' || s.platform === 'douyin' ? 'video' : '', spoken: s.spoken === true, url: s.url, title: s.title, author: s.author }
 }
 
-/** The way to start from: a spoken original suggests 网感口播, any other video original a remake. */
+/** The way to start from: a spoken original suggests 实录剪辑, any other video original a remake. */
 export function suggestWay(draft) {
   const o = originOf(draft)
   if (!o || o.form !== 'video') return 'talk'
@@ -240,7 +239,12 @@ export function stepsOf(draft, platform) {
   } else if (way === 'talk') {
     add('copy', '口播稿', final, v ? talkStats(v.body) : '还没有口播稿')
     add('record', '录制与上传', job?.project, job?.project ? '已交给视频工作台' : '照稿录一段，把视频拖进来')
-    add('cut', '剪辑与包装', film, film ? '成片已回到这里' : job?.project ? '视频工作台正在处理' : '上传后自动对稿')
+    add('cut', '剪辑', film, film ? '成片已回到这里' : job?.project ? '视频工作台正在处理' : '上传后逐句删句出粗剪，需要时可精剪')
+    add('cover', '封面', media('cover').length, '3:4')
+    add('ship', '发布包', shipped, '')
+  } else if (way === 'animation') {
+    add('copy', '口播稿', final, v ? talkStats(v.body) : '还没有口播稿')
+    add('make', '讲解动画', film, film ? '成片已回到这里' : '配音 → 选竖屏风格 → 审 3 张静帧 → 渲染验片')
     add('cover', '封面', media('cover').length, '3:4')
     add('ship', '发布包', shipped, '')
   } else if (way === 'clone') {
@@ -285,7 +289,7 @@ export function pictureGate(draft, platform, role, slots) {
 }
 
 /** Steps that hold back everything after them until done. */
-const GATES = { article: ['copy'], note: ['copy', 'look'], talk: ['copy'], clone: ['origin', 'plan'], free: ['copy', 'look'] }
+const GATES = { article: ['copy'], note: ['copy', 'look'], talk: ['copy'], animation: ['copy'], clone: ['origin', 'plan'], free: ['copy', 'look'] }
 
 export const versionMark = (v) => `${v.at}#${v.words}`
 

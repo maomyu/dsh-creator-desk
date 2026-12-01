@@ -29,7 +29,7 @@ async function fixture(t) {
   const save = () => writeFile(join(files, '..', 'result.json'), JSON.stringify(record))
   await save()
   const api = createRemakeApi({ admit: async project => project === directory ? directory : '' })
-  const peer = { version: 4, remakeResult: api.remakeResult, hypitState: async () => ({ stage: 'ready' }),
+  const peer = { version: 5, remakeResult: api.remakeResult, hypitState: async () => ({ stage: 'ready' }),
     latestFilm: async () => ({ file: join(files, 'shot.mp4') }) }
   const making = new Making({ desk, directory, video: () => peer })
   return { desk, id, platform, peer, bytes, record, save, files, directory,

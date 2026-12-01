@@ -62,7 +62,7 @@ function previewContent(draft, platform, urlFor) {
       }
     }
     return final || narration || tracks.length || slides.length || copy ? {
-      form, media: { final }, ...(narration && { narration }), ...(tracks.length && { tracks }), ...(slides.length && { slides }), copy,
+      form, ...(way && { way }), media: { final }, ...(narration && { narration }), ...(tracks.length && { tracks }), ...(slides.length && { slides }), copy,
     } : null
   }
 

@@ -447,19 +447,32 @@
 .iw-logo-seedream { height: 10px; max-width: 84px; }
 .iw-logo-minimax { height: 12px; max-width: 76px; }
 .iw-logo-qwen { width: 16px; height: 16px; }
+.iw-logo-fal {
+  height: 20px;
+  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--iw-hover);
+  color: var(--iw-ink2);
+  font-family: var(--iw-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 
 /* Dark theme: the wordmarks are dark-on-light. Never recolour them — set them
    on a light plate where they have a frame, hide them where they are inline. */
-:is([data-theme="dark"], .dark, .theme-dark) .iw-root .iw-status-row .iw-logo {
+:is(.dsh-boardui.dark, .iw-root.dark, .iw-root[data-theme="dark"], :is([data-theme="dark"], .dark, .theme-dark) .iw-root) .iw-status-row .iw-logo:not(.iw-logo-fal) {
   display: none;
 }
 
-:is([data-theme="dark"], .dark, .theme-dark) .iw-root :is(.iw-provider-logo, .iw-connect-logo) {
+:is(.dsh-boardui.dark, .iw-root.dark, .iw-root[data-theme="dark"], :is([data-theme="dark"], .dark, .theme-dark) .iw-root) :is(.iw-provider-logo, .iw-connect-logo) {
   border-color: transparent;
   background: #f4f5f6;
 }
 
-:is([data-theme="dark"], .dark, .theme-dark) .iw-root .iw-connect-logo {
+:is(.dsh-boardui.dark, .iw-root.dark, .iw-root[data-theme="dark"], :is([data-theme="dark"], .dark, .theme-dark) .iw-root) .iw-connect-logo {
   padding: 0 8px;
   border-radius: 6px;
 }
@@ -1090,7 +1103,7 @@
 
 .iw-shot.is-on .iw-shot-label {
   background: var(--iw-accent);
-  color: var(--iw-bg);
+  color: var(--iw-on-accent, #ffffff);
   box-shadow: none;
 }
 
@@ -2013,7 +2026,7 @@
 }
 
 .iw-compare-tag.is-before { left: 10px; }
-.iw-compare-tag.is-after { right: 10px; background: var(--iw-accent); color: var(--iw-bg); }
+.iw-compare-tag.is-after { right: 10px; background: var(--iw-accent); color: var(--iw-on-accent, #ffffff); }
 
 .iw-compare-handle {
   position: absolute;
@@ -2242,7 +2255,7 @@
 
 .iw-variant.is-on span {
   background: var(--iw-accent);
-  color: var(--iw-bg);
+  color: var(--iw-on-accent, #ffffff);
 }
 
 .iw-insp-foot {
@@ -2877,7 +2890,7 @@
   border: 1px dashed var(--iw-line);
 }
 
-:is([data-theme="dark"], .dark, .theme-dark) .iw-root .iw-style-thumb.is-type {
+:is(.dsh-boardui.dark, .iw-root.dark, .iw-root[data-theme="dark"], :is([data-theme="dark"], .dark, .theme-dark) .iw-root) .iw-style-thumb.is-type {
   background: color-mix(in srgb, var(--tone) 22%, var(--iw-raised));
   color: var(--iw-ink);
 }
@@ -3227,7 +3240,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--iw-accent);
-  color: var(--iw-bg);
+  color: var(--iw-on-accent, #ffffff);
 }
 
 .iw-problems {
@@ -5099,9 +5112,8 @@
 }
 
 /* ── 仪器画布 ──────────────────────────────────────────────────────────
-   画布根用舞台令牌（src/stage/styles/generated.css），这里只补三件它不负责的：
-   1. 铺在主栏里撑满剩下的高度；2. 主色按钮上的字在亮/暗两种主题下都看得清；
-   3. 素材页仍然是插件原来的两栏（图墙 + 右侧规格），不许被画布挤扁。 */
+   画布根默认继承舞台令牌，进入 BoardUI 方向 A (.dsh-boardui) 后完全切换为
+   BoardUI 中性灰 + 蓝强调色令牌，亮/暗模式主色按钮字色恒为 #ffffff。 */
 .iw-root .iw-body.stage-scope,
 .iw-root .iw-canvas {
   flex: 1 1 auto;
@@ -5109,9 +5121,6 @@
   background: var(--stage-c-canvas);
   color: var(--stage-c-ink);
   --iw-on-accent: #ffffff;
-
-  /* 图墙、右侧规格面板、输入框都跟着画布换令牌：
-     插件的 .iw-* 变量在这里改指向舞台，底下的规则一行都不用动。 */
   --iw-bg: var(--stage-c-canvas);
   --iw-raised: var(--stage-c-surface);
   --iw-sunken: var(--stage-c-soft);
@@ -5127,7 +5136,7 @@
   --iw-fill: var(--stage-c-accent);
   --iw-fill-ink: var(--iw-on-accent);
   --iw-font: var(--stage-sans);
-  --iw-display: var(--stage-serif);
+  --iw-display: var(--stage-sans);
   --iw-shadow-sm: var(--stage-sh-flat);
   --iw-shadow-md: var(--stage-sh-lift);
   --iw-shadow-lg: var(--stage-sh-pop);
@@ -5142,12 +5151,587 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .iw-root :is(.iw-canvas, .iw-body.stage-scope) {
-    --iw-on-accent: #17131f;
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BoardUI 方向 A · 生图工作台统一视觉层（亮色 / .dsh-boardui.dark）
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.iw-root.dsh-boardui,
+.iw-root.dsh-boardui .iw-canvas {
+  --iw-bg: var(--bg-full);
+  --iw-raised: var(--bg-primary);
+  --iw-sunken: var(--bg-secondary);
+  --iw-ink: var(--text-primary);
+  --iw-ink2: var(--ink-2);
+  --iw-ink3: var(--text-secondary);
+  --iw-line: var(--border);
+  --iw-line-soft: var(--separator);
+  --iw-hover: var(--bg-secondary-hover);
+  --iw-press: var(--bg-tertiary);
+  --iw-accent: var(--a-600);
+  --iw-accent-ink: var(--a-600);
+  --iw-accent-soft: var(--a-50);
+  --iw-accent-line: var(--a-200);
+  --iw-on-accent: #ffffff;
+  --iw-fill: var(--a-600);
+  --iw-fill-ink: #ffffff;
+  --iw-ok: var(--status-lime-fg);
+  --iw-warn: var(--status-yellow-fg);
+  --iw-bad: var(--status-rose-fg);
+  --iw-bad-ink: var(--status-rose-fg);
+  --iw-shadow-sm: var(--shadow-xs);
+  --iw-shadow-md: var(--shadow-sm);
+  --iw-shadow-lg: var(--shadow-float);
+  --iw-font: var(--font-sans);
+  --iw-display: var(--font-sans);
+  --iw-mono: var(--font-mono);
+}
+
+.iw-root.dsh-boardui.dark,
+.iw-root.dsh-boardui.dark .iw-canvas {
+  --iw-accent: var(--a-400);
+  --iw-accent-ink: var(--a-300);
+  --iw-accent-soft: #1c398e66;
+  --iw-accent-line: var(--a-700);
+  --iw-on-accent: #ffffff;
+  --iw-fill: var(--a-500);
+  --iw-fill-ink: #ffffff;
+  --iw-press: var(--bg-tertiary-hover);
+}
+
+/* Loading & error boot screens */
+.iw-root.iw-boot-shell.dsh-boardui {
+  flex-direction: column;
+  padding: 24px;
+  background: var(--bg-full);
+  color: var(--text-primary);
+}
+.iw-root.dsh-boardui .iw-boot {
+  gap: 8px;
+}
+.iw-root.dsh-boardui .iw-boot-frame span {
+  border-radius: var(--r-md);
+  background: var(--bg-secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.iw-root.dsh-boardui .iw-boot b {
+  font-size: 16px;
+  color: var(--text-primary);
+}
+.iw-root.dsh-boardui .iw-boot p {
+  color: var(--ink-2);
+}
+.iw-root.dsh-boardui .iw-boot-actions {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.iw-root.dsh-boardui .iw-boot-actions .iw-btn {
+  margin-top: 0;
+}
+
+/* BoardUI buttons & segmented controls */
+.iw-root.dsh-boardui .iw-btn {
+  border-radius: var(--r-xl);
+  font-weight: 500;
+}
+.iw-root.dsh-boardui .iw-btn.is-sm {
+  border-radius: var(--r-2lg);
+}
+.iw-root.dsh-boardui .iw-btn.is-primary {
+  background: var(--grad-primary);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #155dfc40;
+}
+.iw-root.dsh-boardui .iw-btn.is-primary:hover:not(:disabled) {
+  background: var(--grad-primary-hover);
+}
+.iw-root.dsh-boardui .iw-btn.is-primary:active:not(:disabled) {
+  background: var(--grad-primary-active);
+}
+.iw-root.dsh-boardui .iw-btn.is-outline {
+  background: var(--bg-primary);
+  border-color: var(--border);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+}
+.iw-root.dsh-boardui .iw-btn.is-outline:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background: var(--bg-primary-hover);
+}
+.iw-root.dsh-boardui .iw-seg {
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--bg-tertiary);
+}
+.iw-root.dsh-boardui .iw-seg button {
+  border-radius: var(--r-full);
+  color: var(--ink-2);
+}
+.iw-root.dsh-boardui .iw-seg button.is-on {
+  background: var(--seg-selected);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+/* Middle chat column (.iw-log inside .b-panel.vw-b-chat) */
+.iw-root.dsh-boardui .iw-log {
+  background: transparent;
+  color: var(--text-primary);
+}
+.iw-root.dsh-boardui .iw-log-head {
+  height: 40px;
+  padding: 0 14px 6px;
+  border-bottom: 1px solid var(--separator);
+}
+.iw-root.dsh-boardui .iw-scroll {
+  scrollbar-gutter: auto;
+}
+.iw-root.dsh-boardui .iw-origin-receipt {
+  margin: 4px 12px 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-2xl);
+  border: 1px solid var(--iw-accent-line);
+  border-left: 3px solid var(--iw-accent);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+}
+
+/* Welcome view inside wide-canvas narrow chat column */
+.iw-root.dsh-boardui .iw-welcome {
+  min-height: 100%;
+  padding: 16px 14px 16px;
+}
+.iw-root.dsh-boardui .iw-welcome-inner {
+  max-width: none;
+  margin: auto 0;
+}
+.iw-root.dsh-boardui .iw-welcome-title {
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  animation: none;
+}
+.iw-root.dsh-boardui .iw-welcome-lede {
+  margin: 6px 0 0 !important;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  animation: none;
+}
+.iw-root.dsh-boardui .iw-welcome > .iw-welcome-inner > .iw-btn {
+  margin-top: 14px;
+}
+.iw-root.dsh-boardui .iw-starters {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border: 0;
+}
+.iw-root.dsh-boardui .iw-starter {
+  min-height: 0;
+  padding: 11px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-card);
+  gap: 5px;
+  animation: none;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.iw-root.dsh-boardui .iw-starter:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-primary-hover);
+  transform: translateY(-1px);
+}
+.iw-root.dsh-boardui .iw-starter-tag {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.iw-root.dsh-boardui .iw-starter-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.iw-root.dsh-boardui .iw-starter-go {
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  background: var(--grad-primary);
+  color: #ffffff;
+}
+.iw-root.dsh-boardui .iw-shelf {
+  margin-top: 16px;
+  animation: none;
+}
+.iw-root.dsh-boardui .iw-shelf-head {
+  margin-bottom: 8px;
+}
+.iw-root.dsh-boardui .iw-shelf-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.iw-root.dsh-boardui .iw-swatch .iw-style-thumb {
+  border-radius: var(--r-xl);
+}
+.iw-root.dsh-boardui .iw-swatch b {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+@container (max-width: 340px) {
+  .iw-root.dsh-boardui .iw-starters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-:root[data-theme='dark'] .iw-root :is(.iw-canvas, .iw-body.stage-scope) {
-  --iw-on-accent: #17131f;
+@container (min-width: 520px) {
+  .iw-root.dsh-boardui .iw-shelf-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
+
+/* Round cards in middle chat column */
+.iw-root.dsh-boardui .iw-rounds {
+  padding: 4px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.iw-root.dsh-boardui .iw-round {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.iw-root.dsh-boardui .iw-round + .iw-round::before,
+.iw-root.dsh-boardui .iw-round-rail::after {
+  display: none;
+}
+.iw-root.dsh-boardui .iw-round.is-current {
+  border-color: var(--iw-accent-line);
+  box-shadow: var(--shadow-card), 0 0 0 1px var(--iw-accent-line);
+}
+.iw-root.dsh-boardui .iw-round-rail {
+  padding: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.iw-root.dsh-boardui .iw-round-no {
+  padding: 1px 7px;
+  border-radius: var(--r-full);
+  background: var(--bg-secondary);
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 18px;
+}
+.iw-root.dsh-boardui .iw-round.is-current .iw-round-no {
+  background: var(--tab-selected-bg);
+  color: var(--tab-selected-fg);
+}
+.iw-root.dsh-boardui .iw-round-time {
+  font-size: 11px;
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.iw-root.dsh-boardui .iw-round-body {
+  padding-left: 0;
+}
+.iw-root.dsh-boardui .iw-prompt {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.iw-root.dsh-boardui .iw-round-reuse {
+  border-radius: var(--r-full);
+  padding: 0 9px;
+}
+.iw-root.dsh-boardui .iw-shots {
+  --gap: 8px;
+  max-width: 100%;
+  margin-top: 10px;
+}
+.iw-root.dsh-boardui .iw-shots[data-cols="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.iw-root.dsh-boardui .iw-shot {
+  border-radius: var(--r-xl);
+  background: var(--bg-secondary);
+}
+.iw-root.dsh-boardui .iw-shot::before {
+  inset: -3px;
+  border-radius: 14px;
+}
+.iw-root.dsh-boardui .iw-shot-label {
+  border-radius: var(--r-md);
+}
+.iw-root.dsh-boardui .iw-meta {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.iw-root.dsh-boardui .iw-round-error {
+  border-radius: var(--r-xl);
+  border-left-width: 3px;
+  background: var(--notice-err-bg);
+  color: var(--notice-err-fg);
+}
+
+/* Floating 24px BoardUI Composer & PromptReview */
+.iw-root.dsh-boardui .iw-composer {
+  padding: 6px 12px 12px;
+  background: linear-gradient(to bottom, transparent, var(--bg-secondary) 16px);
+}
+.iw-root.dsh-boardui .iw-composer::before {
+  background: linear-gradient(to bottom, transparent, var(--bg-secondary));
+}
+.iw-root.dsh-boardui .iw-compose {
+  border: 1px solid var(--border);
+  border-radius: var(--r-3xl);
+  background: color-mix(in oklab, var(--bg-primary) 92%, transparent);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: var(--shadow-sidebar);
+}
+.iw-root.dsh-boardui .iw-compose:focus-within {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sidebar), 0 0 0 2px var(--a-200);
+}
+.iw-root.dsh-boardui.dark .iw-compose:focus-within {
+  border-color: var(--a-700);
+  box-shadow: var(--shadow-sidebar), 0 0 0 2px var(--a-700);
+}
+.iw-root.dsh-boardui .iw-compose.is-edit {
+  border-color: var(--iw-accent-line);
+}
+.iw-root.dsh-boardui .iw-compose.is-edit:focus-within {
+  border-color: var(--iw-accent);
+  box-shadow: var(--shadow-sidebar), 0 0 0 2px var(--iw-accent-line);
+}
+.iw-root.dsh-boardui .iw-compose textarea {
+  padding: 12px 14px 4px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.iw-root.dsh-boardui .iw-compose-bar {
+  padding: 6px 10px 8px;
+}
+.iw-root.dsh-boardui .iw-tool {
+  border-radius: var(--r-full);
+  padding: 0 10px;
+}
+.iw-root.dsh-boardui .iw-compose-options {
+  inset: auto 0 calc(100% + 10px);
+  padding: 10px;
+  border-radius: var(--r-2xl);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.iw-root.dsh-boardui .iw-picker,
+.iw-root.dsh-boardui .iw-style-pop {
+  width: min(320px, calc(100cqw - 32px));
+  min-width: 220px;
+}
+.iw-root.dsh-boardui .iw-send {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-full);
+  background: var(--bg-tertiary);
+  color: var(--icon-secondary);
+}
+.iw-root.dsh-boardui .iw-send.is-ready {
+  background: var(--grad-primary);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #155dfc55;
+}
+.iw-root.dsh-boardui .iw-send.is-ready:hover {
+  background: var(--grad-primary-hover);
+  transform: none;
+}
+.iw-root.dsh-boardui .iw-send.is-ready:active {
+  background: var(--grad-primary-active);
+  transform: scale(0.95);
+}
+.iw-root.dsh-boardui .iw-compose.is-busy .iw-send {
+  background: var(--grad-primary);
+  color: #ffffff;
+}
+.iw-root.dsh-boardui .iw-anchor {
+  border-radius: var(--r-xl);
+  border-color: var(--border);
+  background: var(--bg-secondary);
+}
+.iw-root.dsh-boardui .iw-anchor.is-edit {
+  border-color: var(--iw-accent-line);
+  background: var(--iw-accent-soft);
+}
+.iw-root.dsh-boardui .iw-ref button {
+  border-color: var(--bg-primary);
+  background: var(--n-900);
+  color: #ffffff;
+}
+.iw-root.dsh-boardui.dark .iw-ref button {
+  background: var(--n-100);
+  color: var(--n-950);
+}
+
+/* PromptReview card */
+.iw-root.dsh-boardui .iw-review {
+  border-radius: var(--r-25xl);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-sidebar);
+}
+.iw-root.dsh-boardui .iw-review-said,
+.iw-root.dsh-boardui .iw-review-body,
+.iw-root.dsh-boardui .iw-review-error,
+.iw-root.dsh-boardui .iw-review-revise {
+  margin-left: 14px !important;
+  margin-right: 14px !important;
+}
+.iw-root.dsh-boardui .iw-review-body textarea {
+  border-radius: var(--r-xl);
+  border-color: var(--border);
+  background: var(--bg-secondary);
+}
+.iw-root.dsh-boardui .iw-review-revise {
+  border-radius: var(--r-xl);
+  border-color: var(--border);
+  background: var(--bg-secondary);
+}
+.iw-root.dsh-boardui .iw-review-foot {
+  padding: 10px 14px;
+  border-top-color: var(--separator);
+}
+
+/* Popovers, ModelStatus, StyleLibraryModal, StyleStudio, Toast, Lightbox */
+.iw-root.dsh-boardui .iw-pop {
+  border-radius: var(--r-2xl);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-float);
+}
+.iw-root.dsh-boardui .iw-status-pop.is-sidebar-pop {
+  position: absolute;
+  top: 152px;
+  left: calc(clamp(228px, 18vw, 260px) + 22px);
+  right: auto;
+  z-index: 95;
+  width: min(344px, calc(100% - 24px));
+  --origin: top left;
+}
+.iw-root.dsh-boardui.is-side-collapsed .iw-status-pop.is-sidebar-pop,
+.iw-root.dsh-boardui.is-narrow .iw-status-pop.is-sidebar-pop {
+  left: 16px;
+}
+.iw-root.dsh-boardui .iw-status-pop .iw-pop-head {
+  gap: 8px;
+}
+.iw-root.dsh-boardui .iw-status-pop .iw-pop-head .b-status {
+  margin-left: auto;
+}
+.iw-root.dsh-boardui .iw-status-row {
+  border-radius: var(--r-xl);
+}
+.iw-root.dsh-boardui .iw-status-row:hover {
+  background: var(--bg-primary-hover);
+}
+.iw-root.dsh-boardui .iw-overlay {
+  z-index: 120;
+  background: rgba(10, 10, 10, 0.34);
+  backdrop-filter: blur(4px);
+}
+.iw-root.dsh-boardui.dark .iw-overlay {
+  background: rgba(0, 0, 0, 0.56);
+}
+.iw-root.dsh-boardui .iw-modal {
+  border-radius: var(--r-3xl);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-float);
+}
+.iw-root.dsh-boardui .iw-cat-rail {
+  background: var(--bg-secondary);
+  border-right-color: var(--separator);
+}
+.iw-root.dsh-boardui .iw-cat {
+  border-radius: var(--r-2lg);
+}
+.iw-root.dsh-boardui .iw-cat.is-on {
+  background: var(--grad-primary);
+  color: #ffffff;
+}
+.iw-root.dsh-boardui .iw-cat.is-on .iw-num {
+  color: rgba(255, 255, 255, 0.78);
+}
+.iw-root.dsh-boardui .iw-history-search {
+  border-radius: var(--r-full);
+  background: var(--bg-secondary);
+  border-color: var(--border);
+}
+.iw-root.dsh-boardui .iw-style-card .iw-style-thumb {
+  border-radius: var(--r-xl);
+}
+.iw-root.dsh-boardui .iw-style-prompt {
+  border-radius: var(--r-2xl);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+}
+.iw-root.dsh-boardui .iw-bubble.is-user {
+  background: var(--grad-primary);
+  color: #ffffff;
+  border-radius: var(--r-2xl) var(--r-2xl) var(--r-sm) var(--r-2xl);
+}
+.iw-root.dsh-boardui .iw-studio-input {
+  border-radius: var(--r-25xl);
+  background: var(--bg-primary);
+  border-color: var(--border);
+  box-shadow: var(--shadow-xs);
+}
+.iw-root.dsh-boardui .iw-draft {
+  background: var(--bg-secondary);
+  border-left-color: var(--separator);
+}
+.iw-root.dsh-boardui .iw-toast {
+  z-index: 200;
+  border-radius: var(--r-full);
+  padding: 8px 10px 8px 14px;
+  background: var(--n-900);
+  color: #ffffff;
+  box-shadow: var(--shadow-float);
+}
+.iw-root.dsh-boardui.dark .iw-toast {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.iw-root.dsh-boardui .iw-toast button {
+  color: inherit;
+  opacity: 0.72;
+}
+.iw-root.dsh-boardui .iw-toast button:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.iw-root.dsh-boardui .iw-lightbox {
+  z-index: 160;
+  background: rgba(10, 10, 12, 0.96);
+  backdrop-filter: blur(8px);
+}
+
 

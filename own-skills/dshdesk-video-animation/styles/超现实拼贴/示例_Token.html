@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>超现实拼贴 · 原生竖屏 Token 示例（1080×1920）</title>
+<!--
+  MIT License
+  Copyright (c) 2026 Dashi AI Lab（《大师的AI小灶》）
+  Vertical 1080×1920 adaptation Copyright (c) 2026 DSH Deck
+  Based on chuspeeism/dashi-animationstyle@aa620f3 (MIT).
+
+  超现实拼贴（S44）原生竖屏（1080×1920）Token 完整示例：
+  - 米灰质感纸海报 + 芥末黄太阳 + 青色竖条 + 撕边方格纸 + 桃橙渐变衬线大标题 + 橙色干笔刷
+  - 镜头 1-2：拼贴大标题「AI 怎么读懂一句话」+ 聊天纸卡与背包小人 + 手写批注「提示词 = Prompt」与手绘箭头
+  - 镜头 3-5：开顶石雕人头（贴「AI」纸牌）升起 → 钻进头顶石阶，8 张立体多米诺骨牌（成都砖红/旅行青蓝）落位 + 「Token」砸下
+  - 镜头 6-7：纸条斜扫切全景 → 头顶涌出海量数据撕边纸条 + 砖红/青蓝纸胶带高亮 + 6 条墨线圈出
+  - 镜头 8：太阳砸落（震屏）→ 成都与旅行骨牌站上方格纸 + 手绘「推断」箭头 → 结论「旅行需求」+ 干笔刷与背包小人 + 朱橙勾章
+  - 上移撕边纸字幕带 y=1480..1660（?nosub=1 不画）；主体全在 x=64..940, y=260..1440。
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #e9e5d9; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #stage canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas></div>
+<script src="timeline.js"></script>
+<script src="动效部件.js"></script>
+<script>
+'use strict';
+const W = 1080, H = 1920, TAU = Math.PI * 2;
+const SAFE = { x0: 64, x1: 940, y0: 180, y1: 1450 };
+const CX = (SAFE.x0 + SAFE.x1) / 2; // 502
+const SUB_BAND = { y0: 1480, y1: 1660, cy: 1570 };
+const TL = window.TL;
+const M = (k) => TL.mark(k), SH = (k) => TL.shots[k - 1];
+const NOSUB = /[?&]nosub=1/.test(location.search);
+
+const fHead = (s) => `900 ${s}px "Hoefler Text", "Source Han Serif SC", "Songti SC", serif`;
+const fLabel = (s) => `500 ${s}px "Montserrat", "Avenir Next", "PingFang SC", sans-serif`;
+const fHand = (s) => `700 ${s}px "HanziPen SC", "Hannotate SC", "PingFang SC", cursive`;
+const fUI = (w, s) => `${w} ${s}px "PingFang SC", "Hiragino Sans GB", sans-serif`;
+
+const C = {
+  bg: '#e9e5d9', paper: '#f7f3e9', card: '#f6f3ea', ink: '#0b1615', ink2: '#1e2523',
+  muted: '#4f5550', brush: '#ef7e40', flame: '#f75e18',
+  peach0: '#f2784a', peach1: '#f9cdae',
+  sun: '#f2ab11', teal: '#43a9ad', stone: '#2b302e', stoneHi: '#4a504c', step: '#d6ccb8',
+  A: '#a02503', B: '#3aa6c0',
+  dom: ['#f0a91c', '#7d9a58', '#e3901e', '#2b2e2a', '#efe9da', '#2f6b48'],
+};
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const P = (t, a, d) => clamp((t - a) / d);
+const outC = (p) => 1 - Math.pow(1 - p, 3);
+const outBack = (p, k = 1.35) => 1 + (k + 1) * Math.pow(p - 1, 3) + k * Math.pow(p - 1, 2);
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const wCache = new Map();
+function tw(s, f) { const k = f + '|' + s; let v = wCache.get(k); if (v === undefined) { g.save(); g.font = f; v = g.measureText(s).width; g.restore(); wCache.set(k, v); } return v; }
+function text(s, x, y, f, col, align = 'center', base = 'middle') { g.font = f; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+
+const EX_TEXT = TL.example.text;
+const EX_CHARS = TL.chars.filter((c) => c.cue === 2);
+const TOKENS = TL.example.tokens.map((t, i) => ({
+  t, role: t === '成都' ? 'A' : t === '旅行' ? 'B' : null,
+  col: t === '成都' ? C.A : t === '旅行' ? C.B : C.dom[i % C.dom.length],
+  txCol: t === '旅行' || t === '的' ? C.ink : '#f7f3e9',
+}));
+const DATA_ITEMS = TL.data || [];
+
+const T_OPEN = M('打开') - 0.04;
+const T_SEND = (EX_CHARS.at(-1)?.end ?? 4.26) + 0.04;
+const T_PROMPT = M('提示词') - 0.04;
+const T_PROMPT_EN = M('Prompt') - 0.03;
+const T_S3 = SH(3).start;
+const T_S4 = SH(4).start;
+const T_SPLIT = M('拆分') - 0.04;
+const T_S5 = SH(5).start;
+const T_FRAG = M('最小的语言碎片') - 0.04;
+const T_TOKEN = M('Token') - 0.04;
+const T_S6 = SH(6).start;
+const T_SEARCH = M('翻找') - 0.04;
+const T_S7 = SH(7).start;
+const T_CD = M('成都') - 0.04;
+const T_LX = M('旅行') - 0.04;
+const T_TOG = M('常常在一起出现') - 0.05;
+const T_S8 = SH(8).start;
+const T_INFER = M('推断') - 0.04;
+const T_NEED = M('旅行的需求') - 0.06;
+
+const BG = document.createElement('canvas'), BRUSH = document.createElement('canvas');
+function buildTextures() {
+  BG.width = W; BG.height = H;
+  const b = BG.getContext('2d'), r = mulberry32(51);
+  b.fillStyle = C.bg; b.fillRect(0, 0, W, H);
+  for (let i = 0; i < 18; i++) {
+    const x = r() * W, y = r() * H, R = 160 + r() * 280;
+    const rg = b.createRadialGradient(x, y, 0, x, y, R);
+    rg.addColorStop(0, r() > 0.5 ? 'rgba(255,250,238,0.22)' : 'rgba(130,118,98,0.08)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    b.fillStyle = rg; b.fillRect(x - R, y - R, 2 * R, 2 * R);
+  }
+  for (let i = 0; i < 900; i++) {
+    const x = r() * W, y = r() * H, L = 4 + r() * 14, a = r() * TAU;
+    b.strokeStyle = r() > 0.5 ? 'rgba(110,98,82,0.09)' : 'rgba(255,252,244,0.14)';
+    b.lineWidth = 1; b.beginPath(); b.moveTo(x, y); b.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); b.stroke();
+  }
+  BRUSH.width = 480; BRUSH.height = 56;
+  const bx = BRUSH.getContext('2d'), rb = mulberry32(63);
+  for (let s = 0; s < 38; s++) {
+    const y0 = 10 + rb() * 36, len = 340 + rb() * 130;
+    bx.strokeStyle = `rgba(239,126,64,${(0.32 + rb() * 0.45).toFixed(2)})`;
+    bx.lineWidth = 1.5 + rb() * 3.5; bx.lineCap = 'round';
+    bx.beginPath(); bx.moveTo(6 + rb() * 14, y0); bx.quadraticCurveTo(len * 0.5, y0 + (rb() - 0.5) * 8, len, y0 + (rb() - 0.5) * 6); bx.stroke();
+  }
+}
+
+function drawBrush(x, y, w, h, p = 1) {
+  if (p <= 0) return;
+  g.save(); g.beginPath(); g.rect(x, y - h / 2, w * clamp(p), h); g.clip();
+  g.drawImage(BRUSH, x, y - h / 2, w, h); g.restore();
+}
+function tornPaper(x, y, w, h, col, seed, rot = 0, drawInner = null) {
+  const r = mulberry32(seed), pts = [];
+  const edge = (x0, y0, x1, y1, nx, ny) => {
+    const n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 36));
+    for (let i = 0; i < n; i++) { const u = i / n, j = (r() - 0.5) * 9; pts.push([x0 + (x1 - x0) * u + nx * j, y0 + (y1 - y0) * u + ny * j]); }
+  };
+  edge(-w / 2, -h / 2, w / 2, -h / 2, 0, 1); edge(w / 2, -h / 2, w / 2, h / 2, 1, 0);
+  edge(w / 2, h / 2, -w / 2, h / 2, 0, 1); edge(-w / 2, h / 2, -w / 2, -h / 2, 1, 0);
+  const fillP = (dx, dy) => { g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy))); g.closePath(); g.fill(); };
+  g.save(); g.translate(x, y); g.rotate(rot);
+  g.fillStyle = 'rgba(20,26,24,0.18)'; fillP(6, 9);
+  g.fillStyle = col; fillP(0, 0);
+  if (drawInner) drawInner();
+  g.restore();
+}
+function headline(str, x, y, size, highlightIdx = 0) {
+  const f = fHead(size), chars = [...str], tot = tw(str, f);
+  let xx = x - tot / 2;
+  chars.forEach((ch, idx) => {
+    const cw = tw(ch, f);
+    if (idx === highlightIdx) {
+      const gr = g.createLinearGradient(xx, y - size * 0.5, xx, y + size * 0.5);
+      gr.addColorStop(0, C.peach0); gr.addColorStop(1, C.peach1);
+      text(ch, xx, y, f, gr, 'left');
+    } else text(ch, xx, y, f, C.ink, 'left');
+    xx += cw;
+  });
+}
+function domino(x, y, w, h, col, label, txCol, p = 1) {
+  if (p <= 0) return;
+  g.save(); g.translate(x, y); g.scale(clamp(p), clamp(p));
+  // 长硬边灰影
+  g.fillStyle = 'rgba(20,26,24,0.22)';
+  g.beginPath(); g.moveTo(-w / 2, h / 2); g.lineTo(w / 2, h / 2); g.lineTo(w / 2 + 28, h / 2 + 18); g.lineTo(-w / 2 + 24, h / 2 + 18); g.closePath(); g.fill();
+  // 侧面厚度
+  g.fillStyle = 'rgba(11,22,21,0.38)'; g.fillRect(w / 2, -h / 2 + 8, 12, h - 8);
+  g.fillStyle = 'rgba(255,255,255,0.24)';
+  g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(-w / 2 + 12, -h / 2 - 10); g.lineTo(w / 2 + 12, -h / 2 - 10); g.lineTo(w / 2, -h / 2); g.closePath(); g.fill();
+  // 正面
+  g.fillStyle = col; g.fillRect(-w / 2, -h / 2, w, h);
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-w / 2 + 12, 0); g.lineTo(w / 2 - 12, 0); g.stroke();
+  text(label, 0, -2, fHead(46), txCol);
+  g.restore();
+}
+function drawStoneHead(cx, cy, s = 1) {
+  g.save(); g.translate(cx, cy); g.scale(s, s);
+  // 开顶炭色石雕侧脸剪影 + 内部石阶
+  const gr = g.createLinearGradient(-190, -160, 190, 220);
+  gr.addColorStop(0, C.stoneHi); gr.addColorStop(1, C.stone);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(-165, -130); g.lineTo(165, -130); // 平切开顶
+  g.quadraticCurveTo(188, -20, 168, 52); g.lineTo(192, 96); g.lineTo(156, 118); // 鼻梁轮廓
+  g.quadraticCurveTo(150, 195, 92, 220); g.lineTo(82, 290); g.lineTo(-104, 290);
+  g.quadraticCurveTo(-175, 165, -180, 20); g.closePath(); g.fill();
+  // 头顶切口亮石阶平台
+  g.fillStyle = C.step; g.beginPath(); g.ellipse(0, -130, 165, 34, 0, 0, TAU); g.fill();
+  g.strokeStyle = C.ink; g.lineWidth = 3; g.stroke();
+  // 脸颊贴「AI」撕边纸牌
+  tornPaper(-28, 86, 134, 78, C.paper, 555, -0.06, () => text('AI', 0, 2, fHead(54), C.ink));
+  g.restore();
+}
+function traveler(x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = C.flame; g.beginPath(); g.roundRect(-20, -48, 18, 34, 6); g.fill(); // 背包
+  g.fillStyle = C.ink; g.beginPath(); g.arc(4, -64, 11, 0, TAU); g.fill(); // 头
+  g.fillRect(-4, -50, 16, 36); // 身
+  g.strokeStyle = C.ink; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, -14); g.lineTo(-8, 18); g.moveTo(10, -14); g.lineTo(18, 18); g.stroke();
+  g.restore();
+}
+
+const SCRAPS = (() => {
+  const r = mulberry32(93), cols = [C.paper, C.sun, C.peach0, C.stone], out = [];
+  for (let i = 0; i < 12; i++) out.push({ x: 70 + r() * 860, y: 260 + r() * 1100, s: 12 + r() * 18, col: cols[i % cols.length], vx: 5 + r() * 10, vy: -4 - r() * 8, ph: r() * TAU });
+  return out;
+})();
+const SUN_POS = [[760, 520], [230, 620], [740, 960], [502, 1080]];
+function drawCollageBack(t, stage) {
+  const [sx, sy] = SUN_POS[stage % SUN_POS.length];
+  const br = 1 + 0.015 * Math.sin(t * 1.4);
+  g.save(); g.translate(sx, sy + Math.sin(t * 0.8) * 8); g.scale(br, br);
+  g.fillStyle = C.sun; g.beginPath(); g.arc(0, 0, 168, 0, TAU); g.fill(); g.restore();
+  g.save(); g.translate(150, 860 + Math.sin(t * 0.7) * 6); g.rotate(-0.04); g.fillStyle = C.teal; g.fillRect(-52, -260, 104, 520); g.restore();
+  tornPaper(720, 1080, 320, 260, C.card, 205, 0.03, () => {
+    g.strokeStyle = 'rgba(30,37,35,0.12)'; g.lineWidth = 1.2;
+    for (let x = -140; x <= 140; x += 28) { g.beginPath(); g.moveTo(x, -120); g.lineTo(x, 120); g.stroke(); }
+    for (let y = -112; y <= 112; y += 28) { g.beginPath(); g.moveTo(-150, y); g.lineTo(150, y); g.stroke(); }
+  });
+  for (const s of SCRAPS) {
+    const x = ((s.x + t * s.vx) % (W - 140)) + 70, y = ((s.y + t * s.vy - 260) % 1120 + 1120) % 1120 + 260;
+    g.save(); g.translate(x, y); g.rotate(t * 0.45 + s.ph); g.fillStyle = s.col; g.fillRect(-s.s / 2, -s.s * 0.35, s.s, s.s * 0.7); g.restore();
+  }
+}
+
+function drawHeader() {
+  g.save(); g.translate(SAFE.x0 + 22, 214); g.fillStyle = C.ink;
+  g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, R = k % 2 ? 7 : 20; k ? g.lineTo(Math.cos(a) * R, Math.sin(a) * R) : g.moveTo(Math.cos(a) * R, Math.sin(a) * R); } g.closePath(); g.fill();
+  g.restore();
+  text('AI 小灶', SAFE.x0 + 54, 214, fUI(700, 24), C.ink, 'left');
+  g.save(); g.letterSpacing = '6px'; text('PROMPT · TOKEN', SAFE.x1, 214, fLabel(22), C.muted, 'right'); g.restore();
+  g.fillStyle = C.ink; g.fillRect(SAFE.x0, 244, SAFE.x1 - SAFE.x0, 1.5);
+}
+
+// 镜头 1-2：大标题 + 聊天卡 + 提示词批注
+function drawAct1(t) {
+  if (t >= T_S3) return;
+  g.fillStyle = C.flame; g.fillRect(SAFE.x0, 286, 8, 52);
+  g.save(); g.letterSpacing = '7px'; text('METAPHOR 01 · INPUT', SAFE.x0 + 24, 312, fLabel(22), C.ink2, 'left'); g.restore();
+  headline('AI 怎么读懂', CX, 408, 92, 0);
+  headline('一句话', CX, 514, 96, 1);
+  drawBrush(CX - 230, 566, 460, 42, P(t, 0.15, 0.42));
+
+  // 聊天纸卡
+  const pCard = outC(P(t, T_OPEN, 0.38));
+  if (pCard > 0) {
+    tornPaper(CX, 816, 780, 356, C.card, 301, -0.008, () => {
+      g.fillStyle = C.ink2; g.fillRect(-390, -178, 780, 58);
+      text('CONVERSATION CARD', -362, -148, fLabel(20), C.paper, 'left');
+      let typed = ''; for (const ch of EX_CHARS) if (t >= ch.start) typed += ch.text;
+      const sent = t >= T_SEND;
+      if (sent) {
+        tornPaper(62, -26, 610, 78, C.paper, 309, 0.01, () => text(EX_TEXT, 0, 2, fHead(32), C.ink));
+        g.strokeStyle = C.flame; g.lineWidth = 4; g.beginPath(); g.ellipse(62, -26, 326, 54, -0.02, 0, TAU); g.stroke();
+      }
+      g.strokeStyle = C.ink2; g.lineWidth = 2.5; g.strokeRect(-356, 74, 574, 62);
+      text(sent ? '已发出消息' : (typed || '输入一句话…'), -338, 106, fUI(600, 26), sent ? C.muted : C.ink, 'left');
+      g.fillStyle = C.flame; g.fillRect(232, 74, 124, 62);
+      text('发送', 294, 106, fUI(700, 26), '#ffffff');
+    });
+    traveler(CX + 290, 910 - (t >= T_SEND ? Math.sin(Math.PI * P(t, T_SEND, 0.35)) * 45 : 0), 1.05);
+  }
+  const pPr = outC(P(t, T_PROMPT, 0.35));
+  if (pPr > 0) {
+    g.save(); g.globalAlpha *= pPr;
+    headline('提示词 = Prompt', CX, 1170, 74, 0);
+    drawBrush(CX - 280, 1222, 560, 40, P(t, T_PROMPT_EN, 0.32));
+    text('每一句对话都从这里进入 AI', CX, 1298, fHand(44), C.ink2);
+    g.restore();
+  }
+}
+
+// 镜头 3-5：开顶石头人头 + 2×4 立体多米诺骨牌 Token
+function drawAct2(t) {
+  if (t < T_S3 || t >= T_S6) return;
+  const pHead = outC(P(t, T_S3, 0.45));
+  if (t < T_S4) {
+    drawStoneHead(CX, lerp(1360, 980, pHead), 1.25);
+    tornPaper(CX, lerp(440, 740, outC(P(t, T_S3 + 0.12, 0.65))), 580, 88, C.paper, 333, -0.02, () => {
+      text(EX_TEXT, 0, 2, fHead(32), C.ink);
+    });
+    text('进入 AI 大脑', CX, 344, fHand(54), C.ink);
+    return;
+  }
+  // 镜头 4-5：头顶石阶里的 2×4 多米诺骨牌
+  g.fillStyle = C.stone; g.beginPath(); g.roundRect(SAFE.x0 + 14, 300, 848, 860, 26); g.fill();
+  g.fillStyle = C.step; g.fillRect(SAFE.x0 + 38, 346, 800, 24);
+  text(t < T_S5 ? '分词器把句子切成 8 块骨牌' : '最小的语言碎片', CX, 418, fHand(46), C.paper);
+
+  const bw = 176, bh = 136, gx = 22, gy = 30;
+  const sx = CX - (4 * bw + 3 * gx) / 2, sy = 496;
+  TOKENS.forEach((tok, idx) => {
+    const pD = outBack(P(t, T_SPLIT + idx * 0.04, 0.36)); if (pD <= 0) return;
+    const col = idx % 4, row = Math.floor(idx / 4);
+    const tx = sx + col * (bw + gx) + bw / 2, ty = sy + row * (bh + gy) + bh / 2;
+    const hop = Math.sin(Math.PI * P(t, T_FRAG + idx * 0.06, 0.28)) * 18;
+    domino(tx, ty - hop, bw, bh, tok.col, tok.t, tok.txCol, pD);
+  });
+
+  const pTok = outBack(P(t, T_TOKEN, 0.34));
+  if (pTok > 0) {
+    g.save(); g.translate(CX, 1020); g.scale(clamp(pTok), clamp(pTok));
+    headline('Token', 0, 0, 128, 0);
+    drawBrush(-220, 68, 440, 42, P(t, T_TOKEN + 0.08, 0.3));
+    g.restore();
+    // 高亮字色在深底上加浅纸卡衬底
+    tornPaper(CX, 1020, 490, 168, C.paper, 502, -0.012, () => {
+      headline('Token', 0, -4, 118, 0);
+      drawBrush(-190, 56, 380, 34, P(t, T_TOKEN + 0.08, 0.3));
+    });
+  }
+}
+
+// 镜头 6-7：海量数据撕边纸条 + 胶带高亮 + 墨线圈出
+function drawAct3(t) {
+  if (t < T_S6 || t >= T_S8) return;
+  g.fillStyle = C.flame; g.fillRect(SAFE.x0, 286, 8, 52);
+  g.save(); g.letterSpacing = '7px'; text('MASSIVE CORPUS', SAFE.x0 + 24, 312, fLabel(22), C.ink2, 'left'); g.restore();
+  headline('海量数据里翻找', CX, 388, 66, 0);
+
+  const pCD = P(t, T_CD, 0.22), pLX = P(t, T_LX, 0.22), pTog = P(t, T_TOG, 0.32);
+  const cw = 398, ch = 96, gx = 22, gy = 18, x0 = CX - cw - gx / 2, y0 = 468;
+  DATA_ITEMS.slice(0, 12).forEach((item, idx) => {
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const both = item['成都'] && item['旅行'];
+    const dim = pTog > 0 && !both ? lerp(1, 0.3, pTog) : 1;
+    g.save(); g.globalAlpha *= dim;
+    tornPaper(x0 + col * (cw + gx) + cw / 2, y0 + row * (ch + gy) + ch / 2, cw, ch, C.paper, 610 + idx, (idx % 2 ? 0.01 : -0.01), () => {
+      if (both && pTog > 0) {
+        g.strokeStyle = C.ink; g.lineWidth = 4; g.strokeRect(-cw / 2 + 6, -ch / 2 + 6, cw - 12, ch - 12);
+      }
+      const str = item.text, f = fHead(32), totW = tw(str, f);
+      let xx = -totW / 2, i = 0;
+      while (i < str.length) {
+        if (str.startsWith('成都', i) && pCD > 0) {
+          const w = tw('成都', f); g.fillStyle = C.A; g.fillRect(xx - 4, -22, w + 8, 44);
+          text('成都', xx, 2, f, '#ffffff', 'left'); xx += w; i += 2;
+        } else if (str.startsWith('旅行', i) && pLX > 0) {
+          const w = tw('旅行', f); g.fillStyle = C.B; g.fillRect(xx - 4, -22, w + 8, 44);
+          text('旅行', xx, 2, f, C.ink, 'left'); xx += w; i += 2;
+        } else {
+          const c1 = str[i], w = tw(c1, f); text(c1, xx, 2, f, C.ink, 'left'); xx += w; i += 1;
+        }
+      }
+    });
+    g.restore();
+  });
+
+  const magA = P(t, T_SEARCH - 0.3, 0.2) * (1 - P(t, T_CD, 0.2));
+  if (magA > 0) {
+    const mx = CX + Math.sin(t * 2.8) * 220, my = 800 + Math.cos(t * 2.1) * 180;
+    g.save(); g.globalAlpha *= magA; g.translate(mx, my);
+    g.strokeStyle = C.ink; g.lineWidth = 18; g.lineCap = 'round'; g.beginPath(); g.moveTo(52, 52); g.lineTo(110, 110); g.stroke();
+    g.fillStyle = 'rgba(247,243,233,0.34)'; g.beginPath(); g.arc(0, 0, 76, 0, TAU); g.fill();
+    g.strokeStyle = C.ink; g.lineWidth = 10; g.stroke(); g.restore();
+  }
+  if (pTog > 0) {
+    text('常常在一起出现（6 / 12）', CX, 1266, fHand(52), C.A);
+    drawBrush(CX - 250, 1304, 500, 34, pTog);
+  }
+}
+
+// 镜头 8：骨牌汇合 + 结论「旅行需求」+ 背包小人 + 朱橙勾章
+function drawAct4(t) {
+  if (t < T_S8) return;
+  const pPair = outBack(P(t, T_S8 + 0.06, 0.36));
+  if (pPair > 0) {
+    domino(CX - 172, 466, 206, 152, C.A, '成都', '#ffffff', pPair);
+    domino(CX + 172, 466, 206, 152, C.B, '旅行', C.ink, pPair);
+    text('+', CX, 466, fHead(76), C.ink);
+  }
+  const pArr = outC(P(t, T_INFER, 0.36));
+  if (pArr > 0) {
+    g.strokeStyle = C.ink; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(CX, 578); g.quadraticCurveTo(CX - 24, 670, CX, lerp(578, 764, pArr)); g.stroke();
+    if (pArr > 0.65) { g.beginPath(); g.moveTo(CX - 28, 730); g.lineTo(CX, 768); g.lineTo(CX + 28, 730); g.stroke(); }
+    text('推断', CX + 116, 676, fHand(54), C.ink);
+  }
+  const pCard = outBack(P(t, T_NEED - 0.08, 0.38));
+  if (pCard > 0) {
+    tornPaper(CX, 1020, 740, 310, C.paper, 777, -0.01, () => {
+      g.save(); g.letterSpacing = '7px'; text('INFERENCE RESULT', 0, -96, fLabel(22), C.muted); g.restore();
+      headline('旅行需求', -34, 8, 108, 0);
+      drawBrush(-240, 78, 480, 44, P(t, T_NEED + 0.04, 0.3));
+      traveler(-250, 82, 1.25);
+    });
+    const pCk = outBack(P(t, T_NEED + 0.14, 0.25));
+    if (pCk > 0) {
+      g.save(); g.translate(CX + 260, 1018); g.scale(clamp(pCk), clamp(pCk));
+      g.fillStyle = C.flame; g.beginPath(); g.arc(0, 0, 56, 0, TAU); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(-22, 2); g.lineTo(-4, 20); g.lineTo(26, -18); g.stroke(); g.restore();
+    }
+  }
+}
+
+const SUB_COL = (TL.highlights || []).filter((h) => h.text).map((h) => [h.text, h.role === 'B' ? C.B : C.A]);
+const SUB_BRUSH = (TL.emphasis || []).filter(Boolean).sort((a, b) => b.length - a.length);
+const SUB_PROTECT = [...new Set([...SUB_COL.map((h) => h[0]), ...SUB_BRUSH, 'Prompt', 'Token', 'AI'])].sort((a, b) => b.length - a.length);
+function splitSubLines(str, fSingle, maxW = 860, maxChars = 14) {
+  if ([...str].length <= maxChars && tw(str, fSingle) <= maxW) return [{ text: str, off: 0 }];
+  const atoms = []; let i = 0;
+  while (i < str.length) {
+    let hit = SUB_PROTECT.find((w) => str.startsWith(w, i));
+    if (!hit) { const m = str.slice(i).match(/^[A-Za-z0-9]+/); if (m) hit = m[0]; }
+    const tok = hit || [...str.slice(i)][0];
+    atoms.push({ tok, off: i }); i += tok.length;
+  }
+  let best = Math.ceil(atoms.length / 2), bestScore = 1e9;
+  for (let k = 1; k < atoms.length; k++) {
+    const a = str.slice(0, atoms[k].off), b = str.slice(atoms[k].off);
+    const score = Math.abs([...a].length - [...b].length) + Math.max(0, [...a].length - maxChars) * 6 + Math.max(0, [...b].length - maxChars) * 6;
+    if (score < bestScore) { bestScore = score; best = k; }
+  }
+  const cut = atoms[best].off;
+  return [{ text: str.slice(0, cut), off: 0 }, { text: str.slice(cut), off: cut }];
+}
+function drawSubtitle(t) {
+  if (NOSUB) return;
+  const c = TL.cueAt(t); if (!c) return;
+  const str = c.text;
+  const lines = splitSubLines(str, fHead(60), 860, 14);
+  const two = lines.length > 1;
+  let fs = two ? 56 : 60;
+  const maxLineW = Math.max(...lines.map((l) => tw(l.text, fHead(fs))));
+  if (maxLineW > 860) fs = Math.max(48, Math.floor(fs * 860 / maxLineW));
+  const f = fHead(fs);
+  const colTag = new Array(str.length).fill('');
+  const brushTag = new Array(str.length).fill(false);
+  for (const w of SUB_BRUSH) { let j = str.indexOf(w); while (j >= 0) { for (let q = j; q < j + w.length; q++) brushTag[q] = true; j = str.indexOf(w, j + w.length); } }
+  for (const [w, col] of SUB_COL) { let j = str.indexOf(w); while (j >= 0) { for (let q = j; q < j + w.length; q++) colTag[q] = col; j = str.indexOf(w, j + w.length); } }
+  const padW = Math.min(960, maxLineW + 90), padH = two ? 168 : 104;
+  tornPaper(W / 2, SUB_BAND.cy, padW, padH, C.paper, 800 + c.id, (c.id % 2 ? 1 : -1) * 0.006, () => {
+    const ys = two ? [-36, 36] : [2];
+    lines.forEach((ln, li) => {
+      const y = ys[li], x0 = -tw(ln.text, f) / 2;
+      let j = 0;
+      while (j < ln.text.length) {
+        if (!brushTag[ln.off + j]) { j++; continue; }
+        let e = j + 1; while (e < ln.text.length && brushTag[ln.off + e]) e++;
+        const xx = x0 + tw(ln.text.slice(0, j), f), ww = tw(ln.text.slice(j, e), f);
+        drawBrush(xx - 4, y + Math.round(fs * 0.34), ww + 8, 28, P(t, c.show, 0.28));
+        j = e;
+      }
+      j = 0;
+      while (j < ln.text.length) {
+        let e = j + 1; while (e < ln.text.length && colTag[ln.off + e] === colTag[ln.off + j]) e++;
+        const s = ln.text.slice(j, e), xx = x0 + tw(ln.text.slice(0, j), f);
+        text(s, xx, y, f, colTag[ln.off + j] || C.ink, 'left');
+        j = e;
+      }
+    });
+  });
+}
+
+let inited = false;
+function init() { if (inited) return; inited = true; buildTextures(); }
+function render(t) {
+  init();
+  动效.resetCtx(g);
+  const s1 = 动效.shake(t, T_TOKEN + 0.04, { d: 0.2, amp: 8 });
+  const s2 = 动效.shake(t, T_S8 + 0.06, { d: 0.22, amp: 10 });
+  const stage = t < T_S3 ? 0 : t < T_S6 ? 1 : t < T_S8 ? 2 : 3;
+  g.save();
+  g.translate(s1.dx + s2.dx, s1.dy + s2.dy);
+  g.drawImage(BG, 0, 0);
+  drawCollageBack(t, stage);
+  drawAct1(t);
+  drawAct2(t);
+  drawAct3(t);
+  drawAct4(t);
+  g.restore();
+  动效.sweep(g, t, [T_S6 + 0.18], { d: 0.34, colors: [C.paper, C.sun, C.peach0] });
+  动效.pageTurn(g, t, [T_S3 + 0.12], { d: 0.34, paper: C.paper });
+  drawHeader();
+  drawSubtitle(t);
+}
+
+window.DURATION = TL.duration;
+window.seek = (t) => render(t);
+window.ready = false;
+Promise.all([fHead(64), fLabel(24), fHand(48), fUI(700, 26)].map((f) => document.fonts.load(f, '中文AI Token')))
+  .catch(() => {}).then(() => { init(); render(0); window.ready = true; });
+</script>
+</body>
+</html>

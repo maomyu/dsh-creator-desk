@@ -3,7 +3,7 @@ export function changesNodes(records, selector) {
   for (const record of records) {
     for (const nodes of [record.addedNodes, record.removedNodes]) {
       for (const node of nodes) {
-        if (node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector))) return true
+        if (node.nodeType === 1 && (node.matches(selector) || (node.childElementCount !== 0 && node.querySelector(selector)))) return true
       }
     }
   }
@@ -43,13 +43,23 @@ export function watchSections(root, selector, update, attributes) {
 
 // A transcript can contain many receipts that link to the same mounted result.
 const canvasListeners = new Set()
-let canvasObserver
+let canvasObserver, canvasQueued = false
+function flushCanvasTargets() {
+  canvasQueued = false
+  for (const listener of canvasListeners) listener()
+}
 export function watchCanvasTargets(check) {
   if (!canvasObserver) {
     const selector = '[data-wb-object],[data-final-preview],[data-part],[data-result-parts],.wb-project-history'
     canvasObserver = new MutationObserver(records => {
-      if (records.some(record => record.type === 'attributes') || changesNodes(records, selector)) {
-        for (const listener of canvasListeners) listener()
+      let relevant = false
+      for (const record of records) {
+        if (record.type === 'attributes') { relevant = true; break }
+      }
+      if (!relevant && !changesNodes(records, selector)) return
+      if (!canvasQueued) {
+        canvasQueued = true
+        queueMicrotask(flushCanvasTargets)
       }
     })
     canvasObserver.observe(document.documentElement, {subtree:true, childList:true, attributes:true,

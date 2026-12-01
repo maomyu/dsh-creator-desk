@@ -159,3 +159,32 @@ test('画布部件出错时显示原因与重试', () => {
   assert.match(json(row), /重试/)
   row.unmount()
 })
+
+test('成片优先于本稿协作展示，主画布已显示的图不在协作卡重复渲染，且协作图片受容器宽高约束', () => {
+  const state = {
+    form: 'video',
+    slides: [{ src: '/shot1.jpg', label: '第 1 镜' }],
+    collaboration: [
+      { key: 'analysis:0', label: '逐镜方案', agent: '视频工作台', tasks: [{ id: 'a1', name: '视频工作台', state: '已写回 5 镜方案' }] },
+      { key: 'asset:0', label: '第 1 镜', agent: '生图 Agent', tasks: [], current: { src: '/shot1.jpg', name: '课堂满座', kind: 'image' } },
+      { key: 'asset:1', label: '第 2 镜', agent: '生图 Agent', tasks: [], current: { src: '/shot2.jpg', name: '学习金字塔', kind: 'image' } },
+    ],
+  }
+  const row = create(h(Doc, { state }))
+  const rootChildren = row.toJSON().children.map(node => node.props?.className)
+  assert.ok(rootChildren.indexOf('folio-output') < rootChildren.indexOf('folio-collaboration'), '主成品必须排在本稿协作前面')
+  const collab = row.root.findByProps({ className: 'folio-collaboration' })
+  // shot1.jpg is already in slides -> must not render a duplicate <img> inside collaboration; shot2.jpg is unique -> renders once
+  const collabImgs = collab.findAllByType('img').map(img => img.props.src)
+  assert.deepEqual(collabImgs, ['/shot2.jpg'])
+  // Status omits repeated agent name ("视频工作台") and omits empty status nodes on asset rows
+  const statuses = collab.findAllByProps({ role: 'status' }).map(node => node.props.children)
+  assert.deepEqual(statuses, ['已写回 5 镜方案'])
+  // Explicit CSS rules bound collaboration images so raw high-res photos never overflow
+  const css = readFileSync(new URL('../dist/desk.css', import.meta.url), 'utf8')
+  const imgBounds = css.match(/\.folio-collab-img,\.folio-collaboration img\{([^}]+)\}/)?.[1] || ''
+  assert.match(imgBounds, /(?:^|;)max-width:100%(?:;|$)/)
+  assert.match(imgBounds, /(?:^|;)max-height:180px(?:;|$)/)
+  assert.match(imgBounds, /(?:^|;)object-fit:contain(?:;|$)/)
+  row.unmount()
+})

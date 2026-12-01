@@ -10,24 +10,34 @@ type Assignment = { key: string, label: string, agent: string, production?: stri
   tasks: { id: string, name: string, state: string, error?: string }[], history?: DeliveredFile[] }
 
 function FilePreview({ file }: { file: DeliveredFile }) {
-  if (file.kind === 'audio') return <audio controls preload="none" src={file.src} aria-label={file.name} />
-  if (file.kind === 'video') return <video controls preload="none" className="max-w-full" src={file.src} aria-label={file.name} />
-  return <img className="max-w-full max-h-56 object-contain" src={file.src} loading="lazy" alt={file.name} />
+  if (file.kind === 'audio') return <audio controls preload="none" className="folio-collab-audio" src={file.src} aria-label={file.name} />
+  if (file.kind === 'video') return <video controls preload="none" className="folio-collab-video" src={file.src} aria-label={file.name} />
+  return <img className="folio-collab-img" src={file.src} loading="lazy" alt={file.name} />
 }
 
-function AssignmentRow({ row }: { row: Assignment }) {
+function AssignmentRow({ row, showCurrentMedia }: { row: Assignment, showCurrentMedia: boolean }) {
   const [history, setHistory] = useState(false)
   const latest = row.tasks.at(-1)
-  return <section className="mb-3 rounded-xl border border-line bg-surface p-3" aria-label={row.agent + ' · ' + row.label}>
-    <h4 className="m-0 text-sm font-medium">{row.label} · {row.agent}</h4>
-    <p className="my-1 text-sm" role="status">{row.production || (latest && [latest.state, latest.name, latest.error].filter(Boolean).join(' · '))}</p>
-    {row.currentName && <p className="text-sm">当前旁白 · {row.currentName}</p>}
-    {row.current && <figure className="m-0"><figcaption className="mb-1 text-sm">当前{row.label} · {row.current.name}</figcaption><FilePreview file={row.current} /></figure>}
+  const latestName = latest?.name && latest.name !== row.agent ? latest.name : ''
+  const statusText = row.production || (latest ? [latest.state, latestName, latest.error].filter(Boolean).join(' · ') : '')
+  const currentTitle = row.current?.name && row.current.name !== row.label ? row.current.name : (row.current ? `当前${row.label}` : '')
+  return <section className="folio-collab-card" data-collab-media={showCurrentMedia ? 'true' : undefined} aria-label={row.agent + ' · ' + row.label}>
+    <h4 className="folio-collab-title"><span>{row.label}</span><span className="folio-collab-agent">{row.agent}</span></h4>
+    {statusText && <p className="folio-collab-status" role="status">{statusText}</p>}
+    {row.currentName && <p className="folio-collab-meta">当前旁白 · {row.currentName}</p>}
+    {row.current && (showCurrentMedia ? (
+      <figure className="folio-collab-figure">
+        <FilePreview file={row.current} />
+        {currentTitle && <figcaption className="folio-collab-caption" title={currentTitle}>{currentTitle}</figcaption>}
+      </figure>
+    ) : (
+      currentTitle && <p className="folio-collab-meta">当前 · {currentTitle}</p>
+    ))}
     {row.tasks.length > 1 && <details><summary>派单记录（{row.tasks.length}）</summary><ul>{row.tasks.map(task =>
-      <li key={task.id}>{task.name} · {task.state}{task.error && ' · ' + task.error}</li>)}</ul></details>}
+      <li key={task.id}>{[task.name && task.name !== row.agent ? task.name : '', task.state, task.error].filter(Boolean).join(' · ')}</li>)}</ul></details>}
     {Boolean(row.history?.length) && <details onToggle={event => setHistory(event.currentTarget.open)}>
       <summary>历史版本（{row.history!.length}）</summary>
-      {history && row.history!.map(file => <figure key={file.src} className="mt-2"><figcaption>{file.name}</figcaption><FilePreview file={file} /></figure>)}
+      {history && row.history!.map(file => <figure key={file.src} className="folio-collab-figure folio-collab-history-item"><figcaption className="folio-collab-caption" title={file.name}>{file.name}</figcaption><FilePreview file={file} /></figure>)}
     </details>}
   </section>
 }
@@ -35,6 +45,7 @@ function AssignmentRow({ row }: { row: Assignment }) {
 type FinalDoc = {
   collaboration?: Assignment[]
   form: 'video' | 'note' | 'article'
+  way?: string
   media?: { final?: string }
   narration?: { src: string, stale?: boolean } | null
   tracks?: PreviewAudio[]
@@ -122,10 +133,12 @@ function AudioPreview({ src, label, title = label, testId }: PreviewAudio & { ti
   )
 }
 
-export default function Doc({ state, analysis, onFilmPlaying }: { state?: FinalDoc | null, analysis?: { stage: string, percent?: number }, onFilmPlaying?: () => void }) {
+export default function Doc({ state, analysis, onFilmPlaying, onPickWay }: { state?: FinalDoc | null, analysis?: { stage: string, percent?: number }, onFilmPlaying?: () => void, onPickWay?: (text: string) => void }) {
   const copy = state?.copy?.trim()
   const narration = state?.form === 'video' ? state.narration : null
   const tracks = state?.form === 'video' ? state.tracks || [] : []
+  const showVideoWays = state?.form === 'video' && Boolean(onPickWay) && Boolean(state.way) && state.way !== 'clone'
+  const isAnimationWay = state?.way === 'explainer' || state?.way === 'animation' || state?.way === 'free'
   let preview
   if (state?.form === 'video' && state.media?.final) {
     preview = <video className="stage-preview-media stage-preview-film" src={state.media.final} controls playsInline preload="metadata" aria-label="成片" data-testid="preview-video" onPlaying={onFilmPlaying} />
@@ -135,11 +148,51 @@ export default function Doc({ state, analysis, onFilmPlaying }: { state?: FinalD
     preview = <ArticlePreview {...state} markdown={state.markdown} />
   }
 
+  const previewSrcs = useMemo(() => {
+    const srcs = new Set<string>()
+    if (state?.media?.final) srcs.add(state.media.final)
+    for (const slide of state?.slides || []) if (slide.src) srcs.add(slide.src)
+    if (state?.articleCover) srcs.add(state.articleCover)
+    for (const item of state?.articleMedia || []) if (item.file) srcs.add(item.file)
+    return srcs
+  }, [state])
+
+  const collabItems = useMemo(() => {
+    const rows = state?.collaboration || []
+    const statusRows: Assignment[] = []
+    const mediaRows: Assignment[] = []
+    for (const row of rows) {
+      const hasUniqueMedia = Boolean(row.current?.src && !previewSrcs.has(row.current.src))
+      if (hasUniqueMedia) mediaRows.push(row)
+      else statusRows.push(row)
+    }
+    return { statusRows, mediaRows }
+  }, [state?.collaboration, previewSrcs])
+
   return (
     <section className="stage-preview-doc mx-auto w-full max-w-[46rem] overflow-y-auto overscroll-contain px-2 py-4 scroll-thin" data-folio-form={state?.form} aria-label="成稿预览" data-testid="bench-magazine-doc">
+      {showVideoWays && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="口播视频做法" data-testid="video-way-options">
+          <span className="text-sm text-ink-2">视频做法</span>
+          <button
+            type="button"
+            aria-pressed={!isAnimationWay}
+            className={`rounded-full border px-3 py-1 text-sm transition-colors ${!isAnimationWay ? 'border-[var(--stage-c-accent-line)] bg-[var(--stage-c-accent-soft)] font-medium text-[var(--stage-c-accent)]' : 'border-line bg-surface text-ink-2 hover:text-ink'}`}
+            onClick={() => onPickWay?.('这条视频采用「实录剪辑（真人出镜）」做法。')}
+          >
+            实录剪辑（真人出镜）
+          </button>
+          <button
+            type="button"
+            aria-pressed={isAnimationWay}
+            className={`rounded-full border px-3 py-1 text-sm transition-colors ${isAnimationWay ? 'border-[var(--stage-c-accent-line)] bg-[var(--stage-c-accent-soft)] font-medium text-[var(--stage-c-accent)]' : 'border-line bg-surface text-ink-2 hover:text-ink'}`}
+            onClick={() => onPickWay?.('这条视频采用「讲解动画（不出镜）」做法。')}
+          >
+            讲解动画（不出镜）
+          </button>
+        </div>
+      )}
       {analysis && <p className="mb-3 text-sm text-ink-2" role="status">正在处理原素材 · {analysis.stage}{Number.isFinite(analysis.percent) ? ` · ${analysis.percent}%` : ''}</p>}
-      {Boolean(state?.collaboration?.length) && <section className="folio-collaboration" aria-label="本稿协作"><h3 className="mb-2 text-sm font-medium">本稿协作</h3>
-        {state!.collaboration!.map(row => <AssignmentRow key={row.key} row={row} />)}</section>}
       {preview && <div className="folio-output">{preview}</div>}
       {(copy || narration?.src || tracks.length > 0) && <div className="folio-copy-and-sound">
       {copy && <div className="stage-preview-copy" data-testid="preview-copy">{copy}</div>}
@@ -147,6 +200,21 @@ export default function Doc({ state, analysis, onFilmPlaying }: { state?: FinalD
         title={narration.stale ? '上一版配音' : '配音'} testId="preview-narration" />}
       {tracks.map(track => <AudioPreview key={track.src} {...track} />)}
       </div>}
+      {Boolean(state?.collaboration?.length) && (
+        <section className="folio-collaboration" aria-label="本稿协作">
+          <h3 className="folio-collab-heading">本稿协作</h3>
+          {collabItems.statusRows.length > 0 && (
+            <div className="folio-collab-grid folio-collab-status-grid">
+              {collabItems.statusRows.map(row => <AssignmentRow key={row.key} row={row} showCurrentMedia={false} />)}
+            </div>
+          )}
+          {collabItems.mediaRows.length > 0 && (
+            <div className="folio-collab-grid folio-collab-media-grid">
+              {collabItems.mediaRows.map(row => <AssignmentRow key={row.key} row={row} showCurrentMedia={true} />)}
+            </div>
+          )}
+        </section>
+      )}
       {!preview && !narration?.src && !tracks.length && !copy && !analysis && !state?.collaboration?.length && <p className="py-12 text-center text-sm text-ink-2" data-testid="doc-empty">保存文案或生成成品后会显示在这里。</p>}
     </section>
   )

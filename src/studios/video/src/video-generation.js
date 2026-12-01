@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { homedir } from 'node:os'
-import { atomic } from './talking-head/store.js'
+import { atomic } from './atomic.js'
 import { jobKey } from './object-jobs.js'
 import { videoDecision } from './video-card.js'
 import { mediaDeskOrNull } from './media-desk.js'
@@ -243,8 +243,34 @@ function rejected(error) {
   return { failed: true, title: 'MAGI-2 未接受任务', summary: error.message || '请检查 Sand.ai 配额、密钥或参考图。' }
 }
 
-function completed() {
-  return { title: 'MAGI-2 成片已做好', summary: '可以在当前视频的成果区播放。' }
+function completed(file = '', delivered = false) {
+  return {
+    title: 'MAGI-2 成片已做好',
+    summary: delivered ? '已回填到稿件视频卡，也可以在当前视频的成果区播放。' : '可以在当前视频的成果区播放。',
+    ...(file && { file }),
+    ...(delivered && { delivered: true }),
+  }
+}
+
+async function deliverToDraft(host, job, file, createdAt) {
+  const draftId = job?.input?.draftId || job?.input?.creatorDraftId || ''
+  if (!draftId || !file) return false
+  const desk = mediaDeskOrNull()
+  if (typeof desk?.deliverGeneratedFilm !== 'function') return false
+  try {
+    const mark = file + '@' + (createdAt || '')
+    const res = await desk.deliverGeneratedFilm({
+      draftId,
+      platform: job.input.platform,
+      file,
+      source: 'MAGI-2 成片',
+      mark,
+    })
+    return Boolean(res?.delivered || res?.mediaId)
+  } catch (error) {
+    host?.ctx?.logger?.warn?.('video-generation: 回填稿件视频卡失败 (%s)', error?.message || error)
+    return false
+  }
 }
 
 export async function runGeneration(host, job) {
@@ -253,7 +279,13 @@ export async function runGeneration(host, job) {
   const folder = objectFolder(host.native.base, owner)
   const id = taggedVersion(job.id)
   const record = join(folder, id + '.json')
-  if (await readJson(record)) return completed()
+  const existing = await readJson(record)
+  if (existing) {
+    const suffix = VIDEO_MIMES[existing.mime] || '.mp4'
+    const existingFile = join(folder, id + suffix)
+    const delivered = await deliverToDraft(host, job, existingFile, existing.createdAt)
+    return completed(existingFile, delivered)
+  }
   const quote = await readJson(join(folder, `quote-${quoteId}.json`))
   if (!quote) throw fail('QUOTE_MISSING', '生成报价记录已丢失。')
   if (!job.child && job.postAttemptAt) return uncertain()
@@ -307,7 +339,8 @@ export async function runGeneration(host, job) {
   const version = { id, mime: video.mime, duration: quote.duration, createdAt: Date.now() }
   await atomic(record, version)
   await chmod(record, 0o600)
-  return completed()
+  const delivered = await deliverToDraft(host, job, file, version.createdAt)
+  return completed(file, delivered)
 }
 
 export function isGeneratedVersion(id) { return typeof id === 'string' && VERSION_ID.test(id) }

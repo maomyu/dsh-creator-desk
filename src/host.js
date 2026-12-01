@@ -18,7 +18,7 @@ import { resolveUserFile } from './user-file.js'
 import { keepNativeOriginal, latestUserMessage } from './native-original.js'
 import { readDeskSkills, skillsDirectory } from './skill-list.js'
 import { homedir } from 'node:os'
-import { readdir } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createSkillProvider, OWN_SKILLS, readOwnSkills } from './skills.js'
 import { PublisherStore } from './publish/store.js'
 import { createTools as createPublishTools, ROUTING as PUBLISH_ROUTING } from './publish/tools.js'
@@ -59,7 +59,7 @@ const MAIN_COLUMN_NOTE = [
   '- 成稿区预览当前对话做出的成品。素材、方案、修改要求和制作确认都在当前对话中处理。',
   '- 查看复刻进度、逐镜方案或首次派单都在当前对话的任务卡。点「逐镜方案」就在这里对照原片和新片。成片、图文和旁白回到成稿区预览。需要决定的事在当前对话用原生提问卡处理。',
   '- 请用户把原视频或原图发到当前对话，可拖到 DSH 的消息输入框。优先复用已保存的素材；有明确的使用或替换要求时，把附件 id（形如 sha256:…）原样传给 desk_origin 的 file / files，或 desk_pictures 的 file，不要向用户要路径。',
-  '- 研究用爆款雷达 radar_collect，读取已有资料用 radar_library；作图用 image-workbench 技能，稿件配图走 desk_pictures 回填；分轨和配音用声音工作台 voice_separate / voice_narrate / voice_clone，查音色用 voice_narrate(op="voices")；分镜、素材、报价和制作走视频工作台 video_*。',
+  '- 研究用爆款雷达 radar_collect，读取已有资料用 radar_library；作图用 image-workbench 技能，稿件配图走 desk_pictures 回填；分轨和配音用声音工作台 voice_separate / voice_narrate / voice_clone，查音色用 voice_narrate(op="voices")；视频制作分四条管线：讲解动画（竖屏 1080×1920，走 dshdesk-video-animation）、实录剪辑（口播与录屏逐句粗剪 + dshdesk-video-build 精剪）、一比一复刻（video_* 与 Hypit）、AI 生视频与成片交付。',
   '- 原帖链接仅用 desk_origin(op="link") 记录出处。参考视频用 desk_origin(op="video") 读取已上传的原片；本人录制用 desk_origin(op="video", sourceRole="take") 保存。desk_origin audio 与 voice_separate 均支持参考原片或本人录制，两者都有时按用户意图明确 sourceRole。采用去人声轨用 desk_origin use-background 带已试听的 separationId；上传的新伴奏走 video_assets role=bgm。',
   '- 回复里提到网页链接时，原样写出完整链接（含 ? 后面的参数），用户点了会在右边的浏览器 tab 打开。',
   '- 用户在写稿中补充的账号方向、受众或写法，先在当前会话中用于写作。只有用户明确要求记入长期资料才写大脑。需要引用证据时，优先逐字引用最近一条支持结论的完整用户消息；同一短句出现多次就换成能唯一定位的原话。没有可定位的用户原话时请用户确认；实际保存成功后再说已保存。',
@@ -107,7 +107,7 @@ export default class CreatorDesk extends TypertRemoteService {
       path: '/api/media-desk/inbox.js', methods: ['GET', 'HEAD'], requestBody: 'buffered',
       fetch: createInboxAsset(),
     })))
-    for (const name of ['image', 'desk']) {
+    for (const name of ['image', 'desk', 'video', 'voice']) {
       const asset = createInboxAsset(new URL('../dist/' + name + '.css', import.meta.url))
       ctx.inject(['connection'], scope => scope.effect(() => scope.connection.fetch.register({
         path: '/api/media-desk/' + name + '.css', methods: ['GET', 'HEAD'], requestBody: 'buffered',
@@ -228,6 +228,20 @@ export default class CreatorDesk extends TypertRemoteService {
       remakeSource: (id, platform, sourceRole) => this.making.remakeSource(String(id || ''), platform, sourceRole),
       savePlan: (id, platform, plan, options = {}) => this.desk.savePlan(String(id || ''), platform, plan, { final: options.final === true, requireAnalysis: this.making.remakeProduction.supported }),
       takeFile: (input) => this.making.takeFile(input),
+      deliverGeneratedFilm: async ({ draftId, platform, file, source = 'MAGI-2 成片', mark = '' } = {}) => {
+        if (!draftId || typeof file !== 'string' || !file) return { delivered: false }
+        const d = await this.desk.draft(String(draftId))
+        const p = platform === 'xiaohongshu' && kindOf(d, 'xiaohongshu').form === 'video'
+          ? 'xiaohongshu'
+          : (d.platform === 'xiaohongshu' && kindOf(d, 'xiaohongshu').form === 'video' ? 'xiaohongshu' : 'douyin')
+        const current = filmOf(d, p)
+        if (mark && current?.film === mark) return { delivered: false, mediaId: current.mediaId || '', path: current.path || '' }
+        const data = await readFile(file)
+        const item = await this.desk.addMedia(d.id, { role: 'video', platform: p, slot: 0, data, source })
+        if (mark) await this.desk.noteFilm(d.id, mark, p)
+        await this.desk.noteShow(d.id, 'final')
+        return { delivered: true, mediaId: item.id, path: item.path }
+      },
       audio: (id, platform, role, audio) => this.making.setRemakeAudio(String(id || ''), platform === 'xiaohongshu' ? 'xiaohongshu' : 'douyin', role, audio),
       remake: {
         start: (input) => this.making.startRemake(input),
@@ -1004,11 +1018,10 @@ export default class CreatorDesk extends TypertRemoteService {
         case 'link-refresh': return await this.refreshLink(input)
         case 'link-swap': return await d.swapLink(String(input.id || ''), { from: input.from, to: input.to, note: '贴的分享链接' })
         case 'draft-pictures': return await d.setPictures(String(input.id || ''), input.platform, Number(input.count), { asDefault: input.asDefault === true })
-        case 'draft-pack': return await this.making.setPack(input)
         case 'draft-plan': return await d.savePlan(String(input.id || ''), input.platform, input.plan || {}, { final: input.final === true, requireAnalysis: this.making.remakeProduction.supported })
         case 'styles': return await this.making.styles()
-        case 'art-styles': return await this.making.artStyles()
-        case 'style-thumb': return await this.making.thumb({ kind: input.kind === 'art' ? 'art' : 'image', id: input.id })
+        case 'animation-styles': return await this.making.animationStyles()
+        case 'style-thumb': return await this.making.thumb({ id: input.id })
         case 'make-ready': return await this.making.ready()
         case 'take-upload': return await this.making.takeUpload(input)
         case 'talk-start': return await this.making.startTalk(input)

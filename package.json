@@ -1,6 +1,6 @@
 {
   "name": "dsh-creator-desk",
-  "version": "0.13.24",
+  "version": "0.14.0",
   "description": "自媒体工作台 · 对话驱动的图文、长文、声音、图片与视频制作",
   "private": true,
   "type": "module",
@@ -90,11 +90,5 @@
     "tailwindcss": "^3.4.17"
   },
   "author": "Maoyu",
-  "license": "MIT",
-  "dependencies": {
-    "hyperframes": "0.8.174"
-  },
-  "bundleDependencies": [
-    "hyperframes"
-  ]
+  "license": "MIT"
 }

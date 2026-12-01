@@ -492,7 +492,7 @@ export function watchWorkbenchAgentLabels(root, name) {
       if (!awaiting || kind !== 'assistant-step') continue
       const label = node.previousElementSibling
       if (label?.classList.contains(AGENT_LABEL)) { awaiting = false; continue }
-      if (!node.innerText.trim()) { pending.add(node); continue }
+      if (!node.textContent?.trim() || !node.innerText.trim()) { pending.add(node); continue }
       targets.push(node)
       awaiting = false
     }

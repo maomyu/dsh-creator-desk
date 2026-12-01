@@ -3,7 +3,7 @@ import test from 'node:test'
 import { DECK_ENTRY, PEERS, peerCheck, peerProblem, requirePeer } from '../src/peers.js'
 
 const DIRECTIONS = [
-  ['video', '__dshVideoWorkbenchHost', 4],
+  ['video', '__dshVideoWorkbenchHost', 5],
   ['radar', '__dshViralRadarHost', 3],
   ['image', '__dshImageWorkbenchHost', 2],
   ['voice', '__dshVoiceSeparationHost', 1],
@@ -50,11 +50,11 @@ for (const [kind, globalName, min] of DIRECTIONS) {
 }
 
 test('不传宿主时从契约里的 globalThis 名字读取', () => {
-  const host = { version: 4 }
+  const host = { version: 5 }
   globalThis.__dshVideoWorkbenchHost = host
   try {
     assert.equal(peerCheck('video').host, host)
-    assert.equal(peerCheck('video').version, 4)
+    assert.equal(peerCheck('video').version, 5)
   } finally {
     delete globalThis.__dshVideoWorkbenchHost
   }

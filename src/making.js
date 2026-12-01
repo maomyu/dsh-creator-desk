@@ -13,7 +13,7 @@ import { basename, isAbsolute, join } from 'node:path'
 import { PLATFORMS, need } from './desk.js'
 import { peerCheck, peerProblem, requirePeer } from './peers.js'
 import { hostApi, optionalHost } from './hosts.js'
-import { PACKS, SHOT_SOURCES, bodyKey, cleanPlan, compareTalk, hypitBrief, isVersionFinal, jobOf, kindOf, originOf, planNeeds, referenceNarration, referencePlanError, referenceTime, stepsOf, talkSeconds, videoMonitorItems } from './flow.js'
+import { SHOT_SOURCES, bodyKey, cleanPlan, compareTalk, hypitBrief, isVersionFinal, jobOf, kindOf, originOf, planNeeds, referenceNarration, referencePlanError, referenceTime, stepsOf, talkSeconds, videoMonitorItems } from './flow.js'
 import { collectFilm, defaultFilmPlatform } from './produce.js'
 import { materialKeys, readProjectText, remakeAssets, remakeInputKey, parseRemakeEvidence, readProjectJson, referenceKey, remakeAudio, remakeReview, videoAudioSources } from './remake-data.js'
 import { Thumbs } from './thumbs.js'
@@ -40,14 +40,9 @@ async function coverFile(name) {
 }
 import { analyzeReady, analyzeVideo, encodeVideoPreview, extractReferenceAudio } from './analyze/index.js'
 
-/** What the talking-head assistant is asked to do once the recording is in, by the dressing the user chose. */
-function talkTask(pack, origin) {
-  const kind = pack?.kind || 'plain'
-  const base = '这条口播来自自媒体工作台，定稿的口播稿已经附在这条口播上。先对照口播稿，把口误、重复和多说的句子标出来，问我删不删；'
-  if (kind === 'captions') return base + '然后出一个剪辑版本，加逐句字幕，重点词做花字。'
-  if (kind === 'full') return base + `然后按已选的母画风「${pack.styleName || ''}」做整片包装。会花钱的生成先报范围和花费，等我确认。`
-  if (kind === 'source') return base + `然后参考对标视频${origin?.title ? `「${origin.title}」` : ''}${origin?.url ? `（原链接：${origin.url}）` : ''}的字幕样式、节奏和转场来包装，只学形式，不使用它的画面和声音。会花钱的生成先报范围和花费，等我确认。`
-  return base + '然后只出一个干净的剪辑版本，不加包装。'
+/** What the footage assistant is asked to do once the recording is in. */
+function talkTask() {
+  return '这条实录口播来自自媒体工作台，定稿的口播稿已经附在这条视频上。先对照口播稿，把口误、重复和多说的句子标出来，问我删不删；确认后再出粗剪版，需要推近卡点和马克笔字幕时继续精剪。'
 }
 
 export const videoDeskFacade = (desk) => ({ draft: (id) => desk.draft(id), remake: desk.remake })
@@ -336,20 +331,6 @@ export class Making {
       { edit: { form: input.form, expected: input.expected } })
   }
 
-  /** The dressing of a talking head. A recording already handed over follows the new choice. */
-  async setPack(input) {
-    need(PACKS[input.pack?.kind], 'BAD_PACK', '包装方式不对。')
-    const next = await this.desk.setPack(String(input.id || ''), input.platform, input.pack)
-    const job = jobOf(next, input.platform)
-    const vw = this.video()
-    const p = next.packs[input.platform]
-    if (job?.studio === 'talking-head' && job.project && !peerProblem('video', vw) && typeof vw?.setTalkVisual === 'function') {
-      await vw.setTalkVisual({ project: job.project, visual: p.kind === 'full' ? { styleId: p.styleId, ...(p.branchId ? { branchId: p.branchId } : {}), ...(p.orchestrationId ? { orchestrationId: p.orchestrationId } : {}) } : null }).catch(() => {})
-    }
-    return next
-  }
-
-  /** The image workbench's own style library, so the desk offers exactly what the user sees there. */
   /** Another plugin's host API, waiting a moment for it: right after an update or a switch-on it is not there yet. */
   async settle(get, check, ms = 6000) {
     for (let waited = 0; waited <= ms; waited += 300) {
@@ -377,28 +358,21 @@ export class Making {
 
   get thumbs() { return (this._thumbs ??= new Thumbs(join(this.directory, 'cache', 'thumbs'))) }
 
-  /** A picker card's picture as a file path (shown by the page from disk): a style's cover or a 母画风 preview. */
-  async thumb({ kind, id } = {}) {
+  /** A picker card's picture as a file path (shown by the page from disk): a style's cover. */
+  async thumb({ id } = {}) {
     const key = String(id || '')
-    if (kind === 'art') {
-      if (!this.artPreviews) await this.artStyles()
-      return { path: await this.thumbs.path(this.artPreviews?.get(key) || '') }
-    }
     if (!this.styleCovers) await this.styles()
     return { path: await this.thumbs.path(this.styleCovers?.get(key) || '', key) }
   }
 
-  /** The video workbench's 母画风 library (19 families with branches) and its 编排. */
-  async artStyles() {
-    const vw = await this.settle(() => this.video(), (x) => typeof x?.artStyles === 'function')
+  /** The video workbench's vertical animation styles (dshdesk-video-animation). */
+  async animationStyles() {
+    const vw = await this.settle(() => this.video(), (x) => typeof x?.animationStyles === 'function')
     const problem = vw ? peerProblem('video', vw) : ''
-    if (problem) return { available: false, styles: [], orchestrations: [], reason: problem }
-    if (typeof vw?.artStyles !== 'function') return { available: false, styles: [], orchestrations: [], reason: vw ? '内置视频画风库版本不匹配，请更新「自媒体工作台」。' : '内置视频画风库尚未就绪，请稍后重试。' }
-    const r = await vw.artStyles()
-    // Text only; each card asks for its preview (style-thumb, kind 'art') as it comes into view.
-    this.artPreviews = new Map((r?.styles || []).filter((x) => x.previewFile).map((x) => [x.id, x.previewFile]))
-    const styles = (r?.styles || []).map((x) => ({ id: x.id, name: x.name, familyName: x.familyName || '', definition: x.definition || '', branches: x.branches || [], hasPreview: Boolean(x.previewFile) }))
-    return { available: true, styles, orchestrations: r?.orchestrations || [] }
+    if (problem) return { available: false, styles: [], reason: problem }
+    if (typeof vw?.animationStyles !== 'function') return { available: false, styles: [], reason: vw ? '内置视频画风库版本不匹配，请更新「自媒体工作台」。' : '内置视频画风库尚未就绪，请稍后重试。' }
+    const r = await vw.animationStyles()
+    return { available: true, styles: r?.styles || [] }
   }
 
   /** What is installed and ready, so each step can say what is missing instead of failing later. */
@@ -593,7 +567,7 @@ export class Making {
     return parts
   }
 
-  /** 网感口播：把录好的视频和定稿的口播稿交给视频工作台的口播引擎。 */
+  /** 实录剪辑：把录好的视频和定稿的口播稿交给视频工作台的实录粗剪引擎。 */
   async startTalk(input) {
     const draft = await this.desk.draft(String(input.draftId || ''))
     const platform = input.platform === 'xiaohongshu' ? 'xiaohongshu' : 'douyin'
@@ -604,10 +578,8 @@ export class Making {
     need(take, 'NO_TAKE', '还没有上传录好的视频。')
     const vw = requirePeer('video', this.video())
     need(typeof vw.importTalk === 'function', 'NO_VIDEO_WORKBENCH', '内置视频项目服务尚未就绪。请重新启用或更新「自媒体工作台」。')
-    const pack = draft.packs?.[platform]
-    const visual = pack?.kind === 'full' && pack.styleId ? { styleId: pack.styleId, ...(pack.branchId ? { branchId: pack.branchId } : {}), ...(pack.orchestrationId ? { orchestrationId: pack.orchestrationId } : {}) } : undefined
     const lines = v.body.shots.map((s) => s.line).filter(Boolean)
-    const out = await vw.importTalk({ file: take.path, title: v.body.title, lines, ...(visual ? { visual } : {}), task: talkTask(pack, originOf(draft)), source: { kind: 'creator', id: draft.id, title: draft.title } })
+    const out = await vw.importTalk({ file: take.path, title: v.body.title, lines, task: talkTask(), source: { kind: 'creator', id: draft.id, title: draft.title } })
     await this.desk.noteVideo(draft.id, { platform, way: 'talk', studio: 'talking-head', project: out.project, title: v.body.title })
     return { project: out.project }
   }

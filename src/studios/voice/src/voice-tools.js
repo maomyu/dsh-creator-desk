@@ -548,10 +548,22 @@ export function createVoiceTools({ defineTool, engine, directory, canAccess = ()
     async legacySeparations() {
       return (await book.load()).separations.filter(row => !row.originSession).map(row => row.id);
     },
-    async recoverSeparations(sources) {
-      if (!sources.size) return;
+    async unscannedLegacySeparations() {
+      return (await book.load()).separations.filter(row => !row.originSession && !row.sourceScanned).map(row => row.id);
+    },
+    async recoverSeparations(sources, scanned = []) {
+      const checked = new Set(scanned);
+      if (!sources.size && !checked.size) return;
       await book.change(d => {
-        for (const row of d.separations) if (!row.originSession && sources.has(row.id)) Object.assign(row, sources.get(row.id));
+        for (const row of d.separations) {
+          if (row.originSession) continue;
+          if (sources.has(row.id)) {
+            delete row.sourceScanned;
+            Object.assign(row, sources.get(row.id));
+          } else if (checked.has(row.id)) {
+            row.sourceScanned = true;
+          }
+        }
       });
     },
     async separationReceipts(sessionId) {

@@ -17,6 +17,51 @@
  */
 
 const HIDDEN = (globalThis.__dshPluginWorkspaces ??= new Map()) // workspaceId → plugin name
+const HIGHLIGHT_BY_HEAD = (globalThis.__dshSidebarHighlightByHead ??= new WeakMap())
+
+function getHighlightHub(head) {
+  let hub = HIGHLIGHT_BY_HEAD.get(head)
+  if (hub) return hub
+  const style = document.createElement('style')
+  style.id = 'dsh-workbench-sidebar-highlight'
+  head.append(style)
+  hub = {
+    style,
+    refs: 0,
+    activeByLabel: new Map(), // label -> Set<token>
+    text: '',
+    queued: false,
+    flush() {
+      hub.queued = false
+      const rules = []
+      for (const [label, owners] of hub.activeByLabel) {
+        if (!owners.size) continue
+        const button = `button[aria-label="${quote(label)}"]:not([aria-haspopup])`
+        rules.push(`[class*="panelList"] > div:has(> ${button}), [class*="panelEntry"]:has(> ${button}) { background-color: var(--dsw-alias-interactive-bg-hover); }`)
+      }
+      const next = rules.join('\n')
+      if (next !== hub.text) { hub.text = next; hub.style.textContent = next }
+    },
+    setActive(label, token, on) {
+      let owners = hub.activeByLabel.get(label)
+      const had = Boolean(owners?.has(token))
+      if (on === had) return
+      if (on) {
+        if (!owners) { owners = new Set(); hub.activeByLabel.set(label, owners) }
+        owners.add(token)
+      } else {
+        owners?.delete(token)
+        if (owners && !owners.size) hub.activeByLabel.delete(label)
+      }
+      if (!hub.queued) {
+        hub.queued = true
+        queueMicrotask(() => hub.flush())
+      }
+    },
+  }
+  HIGHLIGHT_BY_HEAD.set(head, hub)
+  return hub
+}
 
 const quote = (s) => String(s).replace(/["\\]/g, '\\$&')
 
@@ -108,9 +153,13 @@ export function installSidebarMask(ctx, { name, label, workspaceId, isOwned, isL
     }).catch(error => console.warn('DSH_CREATOR_DESK_PICK_WORKSPACE', error?.message))
   })
 
+  const head = document.head
   const style = document.createElement('style')
   style.id = `${name}-sidebar`
-  document.head.append(style)
+  head.append(style)
+  const highlightHub = getHighlightHub(head)
+  highlightHub.refs++
+  const highlightToken = Symbol(name)
   let text = ''
   let registered = new Set()
   const redirected = new Set()
@@ -138,14 +187,9 @@ export function installSidebarMask(ctx, { name, label, workspaceId, isOwned, isL
       const row = `[data-row-key="workspace:${quote(item.workspaceId)}"]`
       hide.push(row, `[class*="groupSection"]:has(> ${row})`, `[class*="groupSection"]:has(> * > ${row})`)
     }
-    const rules = []
-    if (hide.length) rules.push(`${hide.join(',\n')} { display: none !important; }`)
-    if (main && panel === null && isOwned(main)) {
-      const button = `button[aria-label="${quote(label)}"]:not([aria-haspopup])`
-      rules.push(`[class*="panelList"] > div:has(> ${button}), [class*="panelEntry"]:has(> ${button}) { background-color: var(--dsw-alias-interactive-bg-hover); }`)
-    }
-    const next = rules.join('\n')
+    const next = hide.length ? `${hide.join(',\n')} { display: none !important; }` : ''
     if (next !== text) { text = next; style.textContent = next }
+    highlightHub.setActive(label, highlightToken, Boolean(main && panel === null && isOwned(main)))
 
     // A blank session of DSH's own that opened in our folder (DSH's startup picks its latest
     // folder): move the user to a new conversation in their own project instead.
@@ -172,6 +216,11 @@ export function installSidebarMask(ctx, { name, label, workspaceId, isOwned, isL
   return () => {
     for (const off of offs) { try { off() } catch {} }
     for(const id of registered)HIDDEN.delete(id)
+    highlightHub.setActive(label, highlightToken, false)
+    if (--highlightHub.refs <= 0) {
+      highlightHub.style.remove()
+      HIGHLIGHT_BY_HEAD.delete(head)
+    }
     releaseGuard()
     style.remove()
   }

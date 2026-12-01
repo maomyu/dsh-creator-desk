@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {mkdir,readFile,readdir,link,unlink,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {setTimeout as pause} from 'node:timers/promises'
-import {atomic} from './talking-head/store.js'
+import {atomic} from './atomic.js'
 
 export function jobKey(...parts) {return createHash('sha256').update(JSON.stringify(parts)).digest('hex')}
 export function assertAnalysisIntent(job,input,sid) {

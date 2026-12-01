@@ -32,3 +32,15 @@ test('同一文件跨做法复用时保留明确属于本做法的旧版', () =>
     videos:{'xiaohongshu:talk':{path:now.path,way:'talk'},'xiaohongshu:clone':{path:old.path,way:'clone'}}}
   assert.deepEqual(filmHistoryRow(draft,platform,p=>p)?.history?.map(v=>v.src),['/03.mp4'])
 })
+
+test('最新已回填任务就是当前成片时，状态文案不重复拼接同名文件', () => {
+  const old = media('v2'), current = media('v3')
+  const draft = {
+    kinds: { xiaohongshu: { form: 'video', way: 'clone' } },
+    media: [{ ...old, way: 'clone' }, { ...current, way: 'clone' }],
+    videos: { 'xiaohongshu:clone': { path: current.path, name: 'v3', way: 'clone', version: 3 } },
+  }
+  const base = { key: 'video:0', label: '成片', agent: '视频 Agent', tasks: [{ id: 't3', name: 'v3', state: '已回填', time: 3 }] }
+  const row = filmHistoryRow(draft, platform, p => p, base)
+  assert.equal(row.production, '已回填 · 当前成片 · v3')
+})

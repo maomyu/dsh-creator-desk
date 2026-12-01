@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto'
-import {mkdir,readFile,rename,writeFile} from 'node:fs/promises'
+import {mkdir,readFile,rename,stat,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {SessionHub} from './session-hub.js'
 import {discoverProjects,ensureRoot} from './store.js'
@@ -12,11 +12,90 @@ import {workerActivity,workerDispatch,workerRequestId} from './worker-activity.j
 
 export const projectKey = root => 'project:'+createHash('sha256').update(root).digest('hex')
 export const homeObject={id:'home',kind:'home',title:'新视频'}
+
+export const PIPELINE_LABELS = {
+  animation: '讲解动画',
+  footage: '实录剪辑',
+  remake: '一比一复刻',
+  generate: 'AI 生视频',
+}
+
+function inferFootageSubTag(object, extra = {}) {
+  const explicit = extra?.subTag || object?.subTag
+  if (explicit === '口播' || explicit === '录屏') return explicit
+  const title = String(extra?.name || object?.title || '')
+  return /录屏|screen\s*record|演示|操作教程/iu.test(title) ? '录屏' : '口播'
+}
+
+export function classifyPipeline(object, extra = {}) {
+  if (object?.pipeline && Object.hasOwn(PIPELINE_LABELS, object.pipeline)) {
+    return {
+      pipeline: object.pipeline,
+      pipelineLabel: PIPELINE_LABELS[object.pipeline],
+      subTag: object.pipeline === 'footage' ? inferFootageSubTag(object, extra) : '',
+    }
+  }
+  if (object?.kind === 'clip') {
+    return { pipeline: 'footage', pipelineLabel: PIPELINE_LABELS.footage, subTag: inferFootageSubTag(object, extra) }
+  }
+  if (object?.kind === 'remake') {
+    return { pipeline: 'remake', pipelineLabel: PIPELINE_LABELS.remake, subTag: '' }
+  }
+  if (object?.kind === 'home') {
+    return { pipeline: 'generate', pipelineLabel: PIPELINE_LABELS.generate, subTag: '' }
+  }
+  if (extra?.way === 'animation' || extra?.hasAnimation) {
+    return { pipeline: 'animation', pipelineLabel: PIPELINE_LABELS.animation, subTag: '' }
+  }
+  if (extra?.hasGenerated && !extra?.hasBuilds && !extra?.hasRemake) {
+    return { pipeline: 'generate', pipelineLabel: PIPELINE_LABELS.generate, subTag: '' }
+  }
+  if (extra?.way === 'talk') {
+    return { pipeline: 'footage', pipelineLabel: PIPELINE_LABELS.footage, subTag: inferFootageSubTag(object, extra) }
+  }
+  if (extra?.hasRemake || extra?.way === 'clone') {
+    return { pipeline: 'remake', pipelineLabel: PIPELINE_LABELS.remake, subTag: '' }
+  }
+  if (/讲解动画|动画讲解/u.test(String(object?.title || ''))) {
+    return { pipeline: 'animation', pipelineLabel: PIPELINE_LABELS.animation, subTag: '' }
+  }
+  if (/录屏|实录/u.test(String(object?.title || ''))) {
+    return { pipeline: 'footage', pipelineLabel: PIPELINE_LABELS.footage, subTag: inferFootageSubTag(object, extra) }
+  }
+  return { pipeline: 'remake', pipelineLabel: PIPELINE_LABELS.remake, subTag: '' }
+}
+
+async function exists(file) {
+  return stat(file).then(() => true, () => false)
+}
+
+export async function inspectProjectMarkers(dir) {
+  if (!dir) return { hasAnimation: false, hasRemake: false }
+  const [anim1, anim2, anim3, remake1] = await Promise.all([
+    exists(join(dir, '作品.json')),
+    exists(join(dir, '分镜.json')),
+    exists(join(dir, '动画', '作品.json')),
+    exists(join(dir, 'notes', 'remake-plan.json')),
+  ])
+  return { hasAnimation: anim1 || anim2 || anim3, hasRemake: remake1 }
+}
+
 export function clipVersions(project,root) {
   let cut=0,film=0
-  const versions=project.versions.map((v,seq)=>{
+  const versions=(project.versions || []).map((v,seq)=>{
     const full=Boolean(v.creativeDirectory) || !/^剪辑版/u.test(v.label||'')
-    return {id:v.id,label:full?'成片 v'+(++film):'剪辑 v'+(++cut),full,file:join(root,'outputs',v.id+'.mp4'),duration:v.duration,seq}
+    const legacy=Boolean(v.creativeDirectory)
+    return {
+      id:v.id,
+      label:full?(legacy?'历史成片 v':'成片 v')+(++film):'剪辑 v'+(++cut),
+      full,
+      ...(legacy?{legacy:true,readonly:true}:{}),
+      revision:v.revision,
+      ...(Array.isArray(v.deleted)?{deleted:v.deleted}:{}),
+      file:join(root,'outputs',v.id+'.mp4'),
+      duration:v.duration,
+      seq,
+    }
   })
   const adopted=versions.filter(v=>v.full).at(-1)?.id
   return [{id:'original',label:'原片',file:join(root,'assets/master.mp4'),duration:project.duration},...[...versions.filter(version=>!version.full),...versions.filter(version=>version.full)].map(version=>({...version,adopted:version.id===adopted}))]
@@ -29,7 +108,7 @@ export class NativeObjects {
     this.ready=readFile(this.file,'utf8').then(raw=>{this.sessions=JSON.parse(raw)}).catch(e=>{if(e.code!=='ENOENT')throw e})
     this.hub=new SessionHub(host.ctx,{name:'video-workbench',workspace:'视频工作台',folder:join(base,'conversations'),
       lookup:sid=>this.sessions[sid]?.id,ready:this.ready,tools,
-      guide:(owner,agent)=>['思考过程也用中文：你的内部思考（reasoning）必须用简体中文写，不要用英文思考。',outcomeGuide, this.sessions[agent?.session?.id]?.kind==='project'?'这是独立视频项目。查询 Hypit 整片制作价格时调用 video_build(op=quote)。用户明确选择 MAGI-2 生视频时使用 video_generate。独立项目不传 draftId，不找最近的稿子，不查询自媒体。项目标题、素材、费用和用时只取本次工具回执；没有返回的信息就说未提供。':'','你是剪辑 Agent。用户上传口播时必须先调用 video_edit，禁止用终端、文件工具或其他代理替代工作台的导入和剪辑，也不用申请额外权限。用户要看这条用了哪些素材，调用 video_edit 的 assets；要新建 Hypit 项目用 new_project；确认扫描目录用 roots，仅传用户当轮明确给的路径。原片附件交给 video_edit 的 import，先核对用户已说明素材归属或授权，缺授权时请用户用一句话确认，逐句用 edit，明确要求出剪辑版才用 cut。可用的本地字幕优先自动导入，不编造时间码。整片先报价。有有效报价，必须用 ask_user_question 把本版价格、用时、使用素材放在一张确认卡，给出「按本次报价开始」和「先不做」两个选项，收到本版确认才制作。原片复刻用 video_remake；已绑定对象时不用再找稿。',owner.startsWith('project:')?'这是当前视频项目的原生会话，制作文件写在本项目的相对路径。项目内分析用 video_edit(op=reference) 读取原片镜头表，结合已给画面写出完整分析。用 video_edit(op=analysis,request=分析JSON字符串) 提交，无需命令行。项目内分析直接使用已提供的画面与文稿，禁止查找账户和外部配置。':''].join('\n')})
+      guide:(owner,agent)=>['思考过程也用中文：你的内部思考（reasoning）必须用简体中文写，不要用英文思考。',outcomeGuide, this.sessions[agent?.session?.id]?.kind==='project'?'这是独立视频项目。查询 Hypit 整片制作价格时调用 video_build(op=quote)。用户明确选择 MAGI-2 生视频时使用 video_generate。独立项目不传 draftId，不找最近的稿子，不查询自媒体。项目标题、素材、费用和用时只取本次工具回执；没有返回的信息就说未提供。':'','你是剪辑 Agent。用户上传实录视频（口播或录屏）时必须先调用 video_edit，禁止用终端、文件工具或其他代理替代工作台的导入和粗剪，也不用申请额外权限。用户要看这条用了哪些素材，调用 video_edit 的 assets；要新建 Hypit 项目用 new_project；确认扫描目录用 roots，仅传用户当轮明确给的路径。原片附件交给 video_edit 的 import，先核对用户已说明素材归属或授权，缺授权时请用户用一句话确认，逐句用 edit，明确要求出粗剪版才用 cut。可用的本地字幕优先自动导入，不编造时间码。需要讲解动画时加载 dshdesk-video-animation（本机渲染不花钱）；需要实录精剪时加载 dshdesk-video-build；需要复刻原片用 video_remake；涉及付费制作时先报价并用 ask_user_question 确认，收到本版确认才开始。已绑定对象时不用再找稿。',owner.startsWith('project:')?'这是当前视频项目的原生会话，制作文件写在本项目的相对路径。项目内分析用 video_edit(op=reference) 读取原片镜头表，结合已给画面写出完整分析。用 video_edit(op=analysis,request=分析JSON字符串) 提交，无需命令行。项目内分析直接使用已提供的画面与文稿，禁止查找账户和外部配置。':''].join('\n')})
   }
   serial(work) {const pending=this.queue.then(work);this.queue=pending.catch(()=>{});return pending}
   async save() {await mkdir(this.base,{recursive:true});const tmp=this.file+'.'+randomUUID();await writeFile(tmp,JSON.stringify(this.sessions),{mode:0o600});await rename(tmp,this.file)}
@@ -90,7 +169,7 @@ export class NativeObjects {
     }
     const objects=[homeObject,...(clips || []).map(c=>{
       const id='clip:'+c.id
-      return {id,kind:'clip',title:c.name,source:sourceOf(id),updatedAt:c.updatedAt}
+      return {id,kind:'clip',title:c.name,source:sourceOf(id),updatedAt:c.updatedAt,...classifyPipeline({kind:'clip',title:c.name},c)}
     })]
     const projects=new Map()
     for(const dir of (new Set([...(this.host.lastRoots || []),...(this.host.roots || []),...((await handoff.roots())||[])]))){
@@ -102,13 +181,15 @@ export class NativeObjects {
     const privateWorkspaces=new Set(Object.values(this.sessions).map(object=>object.privateWorkspace).filter(Boolean))
     const workspaces=new Map((this.host.ctx.workspaceRegistry?.list?.() || [])
       .filter(workspace=>!privateWorkspaces.has(workspace.id)).map(workspace=>[workspace.path,workspace]))
-    for(const project of projects.values()){
+    await Promise.all([...projects.values()].map(async project=>{
       const workspace=workspaces.get(project.path)
       const source=sourceOf(project.path)
       project.source=project.draftId
         ? {...(source?.kind==='creator' && source.id===project.draftId ? source : {}),kind:'creator',id:project.draftId,title:project.title}
         : source || (workspace ? {kind:'dsh',id:workspace.id,title:workspace.title} : undefined)
-    }
+      const markers=project.kind==='project' ? await inspectProjectMarkers(project.path) : {}
+      Object.assign(project, classifyPipeline(project, markers))
+    }))
     objects.push(...projects.values())
     await this.host.history.load()
     for(const entries of Object.values(this.host.history.targets)) for(const old of entries)
@@ -122,8 +203,6 @@ export class NativeObjects {
       const archived=this.archivedSessions()
       const candidates=this.chatEntries(object).filter(([sid])=>!archived.has(sid))
       const fallback=candidates.filter(([, row])=>row.past)
-      // 视频工作台只有一个项目工作区（11-23）：项目会话不再各建一个工作区，
-      // 只把项目目录当工作目录（cwd）交给会话。旧记录里的 privateWorkspace 留着，侧栏照旧藏掉。
       const active=candidates.filter(([, row])=>!row.past)
       const tryReuse=async ([sid,row])=>{
         if (!(await this.hub.exists(sid))) return false
@@ -163,7 +242,6 @@ export class NativeObjects {
       let row=await this.journal.read(sid)
       if(!archived){
         if(!await this.journal.present(sid))return null
-        // A predecessor journal can still be opened and upgraded by DSH.
         if(!row){
           if(!await this.hub.exists(sid))return null
           row=this.journal.peek(sid)
@@ -233,16 +311,14 @@ export class NativeObjects {
   }
 
   async bindClip(sid,project){
-    const object={id:'clip:'+project.id,kind:'clip',title:project.name}
+    const object={id:'clip:'+project.id,kind:'clip',title:project.name,...classifyPipeline({kind:'clip',title:project.name},project)}
     const bound=await this.claimHome(sid,object)
     // Importing from an existing object must keep that object's complete conversation.
-    const target=bound ? sid : await this.open(object)
-    this.host.clips.bindings.bind(target,project.id)
-    return target
+    return bound ? sid : await this.open(object)
   }
 
   async bindProject(sid,made,exec){
-    const object={id:projectKey(made.project),kind:'project',title:made.name,path:made.project,source:{kind:'standalone'}}
+    const object={id:projectKey(made.project),kind:'project',title:made.name,path:made.project,source:{kind:'standalone'},...classifyPipeline({kind:'project',title:made.name})}
     return this.claimHome(sid,object,async()=>{
       const folders=exec.agent.ctx?.get?.('workingDirectory') ?? this.host.ctx?.get?.('workingDirectory')
       if(!folders?.set)return false

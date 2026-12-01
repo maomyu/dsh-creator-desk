@@ -10,7 +10,6 @@ const BG_DONE = {
   image_generate: 'AI 生图',
   image_edit: '改图',
   desk_pictures: '出图',
-  wanggan_studio: '剪辑',
   desk_export: '导出发布包',
   desk_study: '保存拆解',
   desk_week: '更新本周',

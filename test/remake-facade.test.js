@@ -25,7 +25,7 @@ test('视频只拿到 draft 和 remake 两样，其他存储字段拿不到', ()
 test('同一个 Making 反复取 remakeProduction，交给视频的是同一个门面对象', () => {
   // 视频工作台按传入对象的身份用 WeakMap 缓存 RemakeProduction：每次新建门面会泄漏缓存、丢状态。
   const seen = []
-  const host = { version: 4, productionFor: (facade) => { seen.push(facade); return { supported: true } } }
+  const host = { version: 5, productionFor: (facade) => { seen.push(facade); return { supported: true } } }
   const desk = { draft: async (id) => ({ id }), remake: { update: async () => true } }
   const making = new Making({ desk, directory: '/tmp/dsh-facade', video: () => host, image: () => null, radar: () => null })
   const first = making.remakeProduction
@@ -40,7 +40,7 @@ test('同一个 Making 反复取 remakeProduction，交给视频的是同一个�
 
 test('不同的 Making 实例各有自己的门面', () => {
   const seen = []
-  const host = { version: 4, productionFor: (facade) => { seen.push(facade); return { supported: true } } }
+  const host = { version: 5, productionFor: (facade) => { seen.push(facade); return { supported: true } } }
   const desk = { draft: async (id) => ({ id }), remake: { update: async () => true } }
   const one = new Making({ desk, directory: '/tmp/dsh-facade', video: () => host, image: () => null, radar: () => null })
   const two = new Making({ desk, directory: '/tmp/dsh-facade', video: () => host, image: () => null, radar: () => null })

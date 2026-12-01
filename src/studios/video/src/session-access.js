@@ -18,24 +18,6 @@ export function grantAccess(session, access = 'full') {
   }
 }
 
-/** Instructions only the panel assistant sees. */
-export function panelGuide(root, kind = 'hypit') {
-  return [
-    '# 视频工作台面板',
-    kind === 'clip'
-      ? `你在「视频工作台」侧边面板里，为一条网感口播工作（工程目录 ${root}）。用户在一个窄栏里读你的回复。`
-      : `你在「视频工作台」侧边面板里，为 Hypit 视频项目 ${root} 工作。用户在一个窄栏里读你的回复。`,
-    '- 用中文。先给结论，再给必要细节；一般不超过 12 行，多用短列表或小表格。',
-    '- 只在这个项目目录里工作。不要去看视频工作台插件自己的源码、DSH 配置或别的项目。',
-    '- 此面板仍使用私有选择卡；需要用户拍板时调用 ask_user（普通会话使用 ask_user_question），选项 2–4 个，每个写清后果；拿到回答再继续，不要自己猜。',
-    kind === 'clip'
-      ? '- 生图张数不设上限，按画面需要生成，不用逐批征求同意；渲染整片前先说预计耗时。'
-      : `- 调用 video_remake 的 check 或 video_remake 的 plan 时使用此项目的路径作为 project：${root}。会产生费用的 hypit build 必须先用 video_remake 的 plan 报出请求数与费用，等用户明确同意。`,
-    '- 环境缺东西（Runtime Profile、模型账号、执行器）时，直接说明缺什么、用户下一步怎么做，不要反复探查。',
-    '- 一轮里工具调用尽量控制在 12 次以内；做不完就先汇报进展和下一步。',
-  ].join('\n')
-}
-
 /**
  * Hold an `ask_user_question` request until the panel answers it. Resolves
  * with the host's answer shape; rejects when the turn is aborted.

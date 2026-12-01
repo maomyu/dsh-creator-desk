@@ -219,7 +219,9 @@ export function DeskStage({ api, owner, page, open, suggest, dock, onDoc, review
   if (tab === 'doc') pane = readError && !preview
     ? <p className="stage-empty" role="status">{readError}</p>
     : <Doc key={`${shown?.id || sessionId}:${platform || ''}`} state={preview}
-      analysis={platform === shown?.platform ? shown?.referenceAnalysis : undefined} onFilmPlaying={mediaId ? markFilmSeen : undefined} />
+      analysis={platform === shown?.platform ? shown?.referenceAnalysis : undefined}
+      onFilmPlaying={mediaId ? markFilmSeen : undefined}
+      onPickWay={suggest ? (text) => ask(text) : undefined} />
   if (tab === 'week') pane = <WeekCanvas api={api} suggest={suggest} openDraft={open}
     calendar={<Schedule compact state={schedule} actions={{
       reschedule: (id, day, time) => moveSlot(id, day, time, false), markPublished,

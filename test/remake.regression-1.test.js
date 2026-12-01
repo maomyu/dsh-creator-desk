@@ -53,7 +53,7 @@ test('restarting original-video analysis keeps the current narration, its histor
   const project = join(folder, 'project')
   const audio = (await desk.draft(draftId)).remake[platform].audio
   const video = {
-    version: 4,
+    version: 5,
     productionFor: () => ({
       supported: true, pending: new Map(), exclusive: (_id, _platform, analyze) => analyze(),
       state: () => ({ stage: 'idle' }),

@@ -148,7 +148,7 @@ header[data-window-drag]:has(.wb-header) {padding:0 14px 0 20px}
 [data-wb-shell] [data-composer-placeholder]::after {color:var(--ink3);font-size:14px}
 [data-wb-shell] [data-chat-flow-kind="user"] [data-message-bubble] {background:var(--ac-soft);color:var(--ink);border-radius:20px;padding:10px 16px;font:14px/22px var(--sans)}
 [data-wb-shell][data-wb-accent=video] [data-chat-flow-kind="user"] [data-message-bubble] {background:var(--ac);color:var(--bg)}
-[data-wb-shell]:has(.wb-welcome) .wb-welcome {padding-inline:32px}
+[data-wb-shell] .wb-welcome {padding-inline:32px}
 header[data-window-drag]:has(.wb-header) {gap:10px;font:14px/1.6 var(--sans)}
 header[data-window-drag]:has(.wb-header) [data-slot="conversation.header.leading"] {flex:1;min-width:0}
 [data-wb-shell] [data-composer-card] {line-height:22.4px;gap:6px}
@@ -181,7 +181,8 @@ header[data-window-drag]:has(.wb-header) [data-slot="conversation.header.leading
 .wb-chapters time {font:11px/1.5 var(--mono);color:var(--ink3);padding-top:1px}
 .wb-player ~ .wb-screening-keys {font:10.5px/1.5 var(--mono);color:var(--ink3);margin:8px 0 0}
 header[data-window-drag]:has(.wb-header) {font-size:14px;line-height:22.4px}
-[data-wb-shell] :has(> [data-composer-card]) {box-sizing:border-box;--dsh-composer-card-max-width:100%;padding-inline:20px}
+[data-wb-shell] [data-slot="conversation.composer.bar"] > div:has(> [data-composer-card]),
+[data-wb-shell] [data-chain-overlay-fallback="conversation.composer"] > div > div:has(> [data-composer-card]) {box-sizing:border-box;--dsh-composer-card-max-width:100%;padding-inline:20px}
 [data-wb-shell] [data-composer-card] {box-sizing:border-box;padding:10px 14px;gap:6px}
 [data-wb-shell] [data-composer-card] :is([data-composer-input],[data-composer-placeholder]) {padding-inline:0}
 [data-wb-shell] .wb-composer-label {margin:0}
@@ -221,7 +222,7 @@ header[data-window-drag]:has(.wb-header) {font-size:14px;line-height:22.4px}
 .md-result-muted.vw-fold {font-size:12.5px;color:var(--ink3);margin:0}
 .wb-result-pane > .md-tabpage {flex:1;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
 .md-tabscroll {box-sizing:border-box;padding:20px 24px 28px;height:calc(100% - 42px);max-height:calc(100% - 42px);flex:none}
-[data-wb-shell] [data-chat-flow-kind="tool-call"]:has(.wb-receipt,.wb-ask-answered,.wb-bg-done,[data-dialogue-activity]) {display:block!important;content-visibility:visible!important}
+[data-wb-shell] [data-chat-flow-kind="tool-call"]:has(.wb-receipt,.wb-background,.wb-ask-answered,.wb-bg-done,[data-dialogue-activity]) {display:block!important;content-visibility:visible!important}
 [data-wb-shell] [data-tool="ask_user_question"] {display:none!important}
 [data-wb-shell] [data-wb-chat-scroll]::-webkit-scrollbar {display:none!important}
 [data-wb-shell] > :is(.md-native-chat,.vw-chat) {container-type:inline-size}
@@ -293,7 +294,7 @@ header[data-window-drag]:has(.wb-header) {font-size:14px;line-height:22.4px}
 [data-wb-shell] [data-conversation-scroll]::-webkit-scrollbar {display:none}
 [data-wb-shell] [data-step-process-body] > * {padding-top:0!important}
 /* 空态欢迎块：原型 .empty 在 .msgs（上 22px、下 12px）里居中。 */
-[data-wb-shell]:has(.wb-welcome) .wb-welcome {margin-block:auto!important;padding-block:22px 12px!important;box-sizing:border-box}
+[data-wb-shell] .wb-welcome {margin-block:auto!important;padding-block:22px 12px!important;box-sizing:border-box}
 /* 空态时宿主把输入框栈按卡片最大宽度居中，欢迎块因此往里缩 4px；在工作台里占满对话栏。 */
 [data-wb-shell] [data-chain-overlay-fallback="conversation.composer"] > div {width:100%!important}
 [data-wb-shell] .wb-welcome h2 {margin:0!important}

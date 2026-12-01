@@ -1,36 +1,55 @@
 ---
 name: dshdesk-video-build
-description: 复刻视频的报价、确认制作、查进度、看成片和采用。用户询价、确认开始或追问进度时使用。
+description: 实录精剪（口播与录屏）与一比一复刻制作技能：用 Dashi 分镜、时间线与统一验片精剪实录；处理复刻视频报价、确认制作、查进度、看成片和采用。
 ---
 
-# 复刻制作
+# 实录精剪与复刻制作
 
-## 实录剪辑
+## 四条管线分工
 
-剪竖屏软件演示时，加载本技能的剪辑工具。先确定一张本片风格卡，列出参考画面、字体和强调色、字幕安全区、实录焦点、推近和停留节拍。用定位、操作特写、结果停留组织镜头；每次切镜要能指出观众新看到的事实。产品画面做主体，关键字跟随实录里的对象。收音或编程验收用的试听段放在故事合适的位置。用户另有拍法时以本片要求为准。
+1. **讲解动画（不出镜，原生竖屏 1080×1920）**：交给 `dshdesk-video-animation` 技能（内置 7 套竖屏风格 + 参考图提取 + 三方向静帧比选）。
+2. **实录剪辑（口播与软件录屏）**：先在视频工作台用 `video_edit` 完成本地转写与逐句粗剪，需要字级卡点、推近特写、动效字幕与成片验片时，按本技能完成精剪。
+3. **一比一复刻**：按本技能的 Hypit 报价、确认、后台制作与采用流程执行。
+4. **AI 生视频与成片交付**：由视频工作台生成能力或既有成片交付流程处理。
 
-在已有 Hypit 项目里按实际口播整理字幕和镜头，用以下命令把两者编译成同一条时间线。命令中的脚本相对本技能目录；输入、输出取本次项目路径，输出使用新版本文件名。
+四条管线共用统一验片标准（`qa-summary.json`、`richness.json`、`phone-390.jpg` 与逐镜/卡点核验），产物落在工程目录的 `qa/` 或 `检查/`，由视频工作台右侧「验片」页签直接展示。
+
+## 实录精剪与共用验片流程
+
+接到剪实录、返修镜头的单子，先读派单里允许的画面区间、音轨用途和已确认的风格卡；若是粗剪后的口播实录，直接读取粗剪输出的 MP4 与保留的词级时间戳 `words[]`。在作品目录保存逐镜表，每行写旁白、观众该看见的对象和动作、允许的来源与参考。
+
+以下 `SKILL` 指本技能的资源目录，`ANIM_SKILL` 指 `dshdesk-video-animation` 技能目录（或其 `pipeline/`），`WORK` 指本次作品目录。若环境尚未安装 `dshdesk-video-animation`，本技能包仍保留 `references/dashi-animationstyle.tar.gz` 作为离线兼容备份（许可在包内 `LICENSE`）。
+
+1. **定风格卡与逐镜表。** 实录以真实人物或真实软件界面为主体，一镜写清「看哪个控件、发生什么、哪里看结果」。列出字体、强调色、竖屏字幕安全区（`y=1480..1660`，避开右侧 `x>940` 互动栏与底部 `y>1660` 遮挡区）、推近和停留节拍。保留风格卡、镜号与源区间，返修沿用本片工程。
+2. **编译实录时间线与字幕层。** 在项目里按实际口播整理 `字幕.json` 与 `分镜.json`，编译为同一条时间线：
 
 ```sh
-node scripts/screen-edit.mjs 字幕.json 分镜.json edit-v1.json
-node scripts/screen-edit.mjs --caption-page edit-v1.json > captions-v1.html
+node "$SKILL/scripts/screen-edit.mjs" 字幕.json 分镜.json edit-v1.json
+node "$SKILL/scripts/screen-edit.mjs" --caption-page edit-v1.json > captions-v1.html
 ```
 
-- 字幕文件含 `cues` 和 `chars`。每条字幕给出 `id,text,start,end`（秒），可用 `show,hide` 指定显示区间。字词记录给出 `cue,text,start,end`；可直接使用转写得到的词组，需卡点的词组应有可核对的时间。无口播或纯音乐片段可留白。
-- 分镜文件给出 `fps,frames,shots`。每镜使用唯一 `id`、连续的 `from,until`（成片帧，左闭右开）、`sourceIn,sourceOut`（原始素材秒数），记录源文件、实际取景及要展示的状态。可填 `marks:[{name,phrase,cue}]`，镜头用 `anchors:["名称"]` 绑定对应口播。每镜可给 `move:{lead:3,push:12,hold:8}`（帧），固定起手与推近，余下时间留给观众读结果。静态镜头省略 move。
-- 让输出的 `shots[].progress`（0 至 1）实际驱动原始取景到目标取景的逐帧插值。使用配套的 Dashi 马克笔字幕时，在分镜的 `highlights` 中填写要标记的词（字符串数组）；打开字幕页，调用 `window.seek(成片秒数)`，取透明 canvas 放入 Hypit 的字幕层。两句间需要留白时，显式给前一句的 `hide`。其他已选风格可直接读取同一 `cues`、`marks`。
-- 渲染前核对源文件和区间。用户指定的旁白、分离伴奏各自接入 Film。先取开头、操作转折、结果三帧，缩到手机宽度核对；导出后检查实际 MP4 中关键字出现时的对象、结果停留和两轨混音。已授权整片时，剪辑者自行过样并继续制作。
-- 收到已有配音时，先用本机可用的转写模型并对听疑似错词，结合实际控件名称核字。对照人声波形确定句子起点；当两句间有纯伴奏展示时，在那段留白，下一句字幕从下一句人声开始显示。记录参考片伴奏实际取用的起点。
-- 指定 Hypit 交付时，在本次工程保存可执行的 `.svrun` 和它引用的作者文件。对同一清单实际执行 `hypit check <run.svrun>`、`hypit plan <run.svrun>`、`hypit build <run.svrun> --follow`。确认目标结果为 `complete`，再用 `hypit get <build-id> --output final.video --to <新文件.mp4>` 取回并检查完整音画。把实际 Build ID、清单、取得的文件交给原稿。手写的制作笔记可随工程归档。
-- 已锁定的实录画面可作为无声画轨沿用，已有旁白和伴奏各自作为音频素材编入 Run。从源音乐中段开始的窗口要同时校准目标时间与源采样起点。用纯伴奏停顿和开头至少两处比对最终声音，核实没有错段、静音或人声串入。
-- 独立剪辑的验收样片留给审核者。交付前从新 Run 导出的 MP4 抽查声画，用 present 交付该文件，附件说明标明「最终成片」，并在回执里写明本次工程和 Run；原有素材和旧成片继续保留原件。
+- 字幕文件含 `cues` 和 `chars`。每条字幕给出 `id,text,start,end`（秒），可用 `show,hide` 指定显示区间。字词记录给出 `cue,text,start,end`，优先直接承接 `video_edit` 粗剪保留的词级时间戳 `words[]`，影响操作和切镜的估算词须对听核准。无口播或纯音乐片段留白。
+- 分镜文件给出 `fps,frames,shots`。每镜使用唯一 `id`、连续的 `from,until`（成片帧，左闭右开）、`sourceIn,sourceOut`（原始素材秒数），记录源文件、实际取景及要展示的状态。可填 `marks:[{name,phrase,cue}]`，镜头用 `anchors:["名称"]` 绑定对应口播。每镜可给 `move:{lead:3,push:12,hold:8}`（帧），固定起手与推近，余下时间留给观众读结果。
+- 渲染前核对源文件和区间；用户指定的旁白、分离伴奏各自接入 Film。
 
-## 画风（看图选）
+3. **统一成片验片（逐镜抽帧 + 390px 手机实看 + 2.5 秒丰富度扫片）。** 从**最终交付 MP4** 生成词前 0.10 秒、词后 0.35 秒、句末三帧，以及无锚镜头的首中末三帧、390px 手机检查图 `phone-390.jpg` 与 `qa-summary.json`；再跑丰富度扫片输出 `richness.json` 与拼图：
 
-用户要选或换画风，且已经给出画风时直接沿用。需要用户挑时，先 `video_build(op="styles")` 读画风和封面，用 `ask_user_question` 给出合适的选项。有预览时在 description 末尾加「 · 图：<preview 路径>」。用户选定后继续报价。
+```sh
+# 实录用已编译的 edit.json 对照最终画面（同时生成 phone-390.jpg 和 qa-summary.json）
+node "$SKILL/scripts/review-cut.mjs" "$FINAL_MP4" "$EDIT_JSON" "$WORK/qa/成片验片-v1"
 
-## 报价
+# 竖屏成片扫片（默认自动排除 y=1460..1680 上移字幕带，输出 richness.json 与 qa-summary.json）
+node "$SKILL/scripts/dashi-scan.mjs" "$ANIM_SKILL/pipeline" "$FINAL_MP4" "$WORK/qa/扫片" --sub-band 1460,1680
+```
 
+- 横屏视频省略 `--sub-band`，按默认底部 170 像素排除；长片由 `dashi-scan.mjs` 自动分段并重叠 2.5 秒，汇总输出顶层 `richness.json` 和 `qa-summary.json`。
+- 逐项核对「通过」或「返修」、时间点与理由：两处同名按钮要能认出所指的一枚，结果在观众读完时仍可见，390px 手机宽下字幕与关键标签清晰无遮挡。
+
+4. **Hypit 执行与交付。** 指定 Hypit 交付时，在本次工程保存可执行的 `.svrun` 和它引用的作者文件。对同一清单实际执行 `hypit check <run.svrun>`、`hypit plan <run.svrun>`、`hypit build <run.svrun> --follow`。确认目标结果为 `complete`，再用 `hypit get <build-id> --output final.video --to <新文件.mp4>` 取回并检查完整音画。已锁定的实录画面可作为无声画轨沿用，已有旁白和伴奏各自作为音频素材编入 Run。
+
+5. **返修与归档。** 反馈按「秒数、对象、要改什么」回到原镜。复核同一组时刻、使用新版本目录。交付回执关联可编辑的逐镜工程、时间线、最终 MP4 和验片目录。
+
+## 复刻报价
 
 先确认当前方案已定稿、没有待补镜头。调用 `video_build(op="quote", draftId, platform)`；只询价时带 `quoteOnly=true`。准备中就交还对话，宿主会主动把报价准备结果送回原会话。遇 GAPS 只问下一个缺口，NOT_FINAL 先用原生提问卡确认方案，CHECK_FAILED 说明具体原因和可行的处理方式。
 
@@ -51,10 +70,6 @@ node scripts/screen-edit.mjs --caption-page edit-v1.json > captions-v1.html
 ## 确认卡示例
 
 示例价格、用时及素材只演示字段布局。
-
-```json
-{"questions":[{"id":"style","question":"画风用哪套？","multi_select":false,"options":[{"label":"暖色杂志","description":"讲生活方式最稳 · 图：/Applications/x/vendor/wanggan/previews/warm.png"},{"label":"冷调极简","description":"干货清单更清楚 · 图：/Applications/x/vendor/wanggan/previews/cold.png"},{"label":"手绘便签","description":"轻松、有亲切感 · 图：/Applications/x/vendor/wanggan/previews/note.png"}]}]}
-```
 
 ```json
 {"questions":[{"id":"build","header":"价格：约 ¥6.40｜用时：4 分钟左右","question":"开始制作？","detail":"旁白用「我的声音」1.1 倍速 · 伴奏用原片去人声 · AI 镜头 3 张 · 合成 0:34","multi_select":false,"options":[{"label":"按本次报价开始","description":"在后台做，好了在这里说一声"},{"label":"先不做","description":"方案和素材都留着"}]}]}

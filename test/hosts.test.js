@@ -62,7 +62,7 @@ test('optionalHost 不抛：缺失或过旧时 host 为 null，问题写成人�
     assert.equal(old.host, null)
     assert.match(old.problem, /视频工作台/u)
     assert.match(old.problem, /v2/u)
-    assert.match(old.problem, /最低 v4/u)
+    assert.match(old.problem, /最低 v5/u)
   } finally {
     if (saved === undefined) delete globalThis.__dshVideoWorkbenchHost
     else globalThis.__dshVideoWorkbenchHost = saved

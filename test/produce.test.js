@@ -180,7 +180,7 @@ test('a finished film from the video workbench is copied into the draft once and
   await desk.noteVideo(d.id, { studio: 'talking-head', project: 'clip-1' })
   assert.equal((await desk.draft(d.id)).videoJob.project, 'clip-1')
   const { collectFilm } = await import('../src/produce.js')
-  const vw = { version: 4, latestFilm: async ({ studio, project }) => (studio === 'talking-head' && project === 'clip-1' ? { file: film, mime: 'video/mp4', label: '口播成片', createdAt: 't1', bytes: mp4.length } : null) }
+  const vw = { version: 5, latestFilm: async ({ studio, project }) => (studio === 'talking-head' && project === 'clip-1' ? { file: film, mime: 'video/mp4', label: '口播成片', createdAt: 't1', bytes: mp4.length } : null) }
   {
     assert.equal((await collectFilm(desk, d.id, {})).waiting, true, 'no video workbench: keeps waiting')
     const first = await collectFilm(desk, d.id, vw)

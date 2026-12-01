@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { registerRelatedStudio, relatedConversation, switchRelatedStudio } from '../src/studios/related-navigation.js'
+import { registerRelatedStudio, registerStudioOpener, relatedConversation, switchRelatedStudio } from '../src/studios/related-navigation.js'
 
 test('a studio menu follows the exact chat and excludes archived or unrelated results', () => {
   const source = { kind: 'creator', id: 'draft-a', sessionId: 'chat-a' }
@@ -22,5 +22,21 @@ test('the original conversation survives an older studio record without a source
     await switchRelatedStudio('voice', { kind: 'standalone' }, fallback)
     await switchRelatedStudio('voice', { kind: 'creator', id: 'b' }, fallback)
     assert.deepEqual(opened, [source, source, 'voice', { kind: 'creator', id: 'b', sessionId: undefined }])
+  } finally { off() }
+})
+
+test('registered direct studio opener avoids Entry fallback when ready, and falls back otherwise', async () => {
+  const events = []
+  let ready = true
+  const off = registerStudioOpener('voice-workbench', async () => {
+    events.push('direct')
+    return ready
+  })
+  try {
+    await switchRelatedStudio('voice-workbench', { kind: 'standalone' }, id => events.push('fallback:' + id))
+    assert.deepEqual(events, ['direct'])
+    ready = false
+    await switchRelatedStudio('voice-workbench', { kind: 'standalone' }, id => events.push('fallback:' + id))
+    assert.deepEqual(events, ['direct', 'direct', 'fallback:voice-workbench'])
   } finally { off() }
 })

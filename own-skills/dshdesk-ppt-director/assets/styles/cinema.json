@@ -1,0 +1,25 @@
+{
+  "id": "cinema",
+  "version": 1,
+  "name": "夜场银幕",
+  "family": "影像展映",
+  "colors": {
+    "paper": "151E1A",
+    "ink": "FCF2E0",
+    "accent": "FFAC73",
+    "muted": "C0CAA9",
+    "line": "435045",
+    "panel": "26362C"
+  },
+  "fonts": {
+    "display": "Songti SC",
+    "body": "PingFang SC",
+    "number": "Arial"
+  },
+  "direction": "主体可占满画面，在干净暗部排字，让停顿服务于观察。",
+  "artDirection": {
+    "typography": "标题沿画面最安静的负空间排布，保证放映距离下的明暗对比。",
+    "imagery": "用近景的材质或远景的环境讲清场合；图像委托明确机位、光向与文字预留区。",
+    "motion": "一处停顿只引出一个观察对象；保持主体位置有助于观众跟随。"
+  }
+}

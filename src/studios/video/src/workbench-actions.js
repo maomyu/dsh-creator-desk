@@ -43,15 +43,13 @@ export async function saveScanRoots(host, roots, request) {
 export async function workbenchAssets(host, object, desk) {
   if (object.kind === 'clip') {
     const id = object.id.slice(5)
-    const {assets} = await host.clips.images.list(id)
     const root = host.clips.store.root(id)
     const project = await host.clips.store.get(id).catch(() => null)
     const films = (project?.versions || []).map(v => ({title:v.label || '版本', summary:'做好的版本', file:join(root, 'outputs', v.id + '.mp4'), kind:'video'}))
     return withFiles([
-      {title:'原片', summary:'当前口播导入的视频', file:join(root, 'assets/master.mp4'), kind:'video'},
+      {title:'原片', summary:'当前实录导入的视频', file:join(root, 'assets/master.mp4'), kind:'video'},
       {title:'原声', summary:'原片里的声音', file:join(root, 'assets/master.mp4'), kind:'audio'},
       ...films,
-      ...assets.filter(row => row.active && row.status === 'ready').map(row => ({title:row.title, summary:'正在使用的画面素材', file:row.path, kind:'image'})),
     ])
   }
   if (object.kind === 'remake') {

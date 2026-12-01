@@ -1,0 +1,697 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "title": "社区修理夜 · 下一期怎么记",
+  "brief": {
+    "audience": "活动组织者",
+    "goal": "决定下一期记录什么",
+    "minutes": 3
+  },
+  "style": "grid",
+  "styleVersion": 1,
+  "sources": {
+    "log": "brief.md · 三期同口径初始登记汇总",
+    "correction": "brief.md · 复核更正"
+  },
+  "facts": {
+    "w1": {
+      "value": 42,
+      "unit": "分钟",
+      "source": "log"
+    },
+    "w2": {
+      "value": 28,
+      "unit": "分钟",
+      "source": "log"
+    },
+    "w3": {
+      "value": 19,
+      "unit": "分钟",
+      "source": "log"
+    },
+    "gain": {
+      "op": "subtract",
+      "args": [
+        "w1",
+        "w3"
+      ],
+      "unit": "分钟"
+    }
+  },
+  "slides": [
+    {
+      "id": "decision",
+      "title": "等候中位数降了 {{gain}} 分钟",
+      "notes": "合成教学案例。第一期 {{w1}} 分钟，第三期 {{w3}} 分钟，首末相差 {{gain}} 分钟。这些记录说明观察到的变化，尚不足以确定原因。",
+      "elements": [
+        {
+          "id": "rubric",
+          "type": "text",
+          "box": [
+            84,
+            48,
+            1120,
+            48
+          ],
+          "text": "社区修理夜　／　现场记录",
+          "size": 16,
+          "color": "muted",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "folio",
+          "type": "text",
+          "box": [
+            1370,
+            46,
+            145,
+            46
+          ],
+          "text": "%PAGE% / %PAGES%",
+          "size": 15,
+          "color": "muted",
+          "font": "number",
+          "bold": false,
+          "align": "right"
+        },
+        {
+          "id": "rule",
+          "type": "line",
+          "box": [
+            84,
+            112,
+            1432,
+            0
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "question",
+          "type": "text",
+          "box": [
+            80,
+            170,
+            950,
+            145
+          ],
+          "text": "等候时间，\n缩短了多少？",
+          "size": 47,
+          "color": "ink",
+          "font": "display",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "number",
+          "type": "text",
+          "box": [
+            72,
+            360,
+            325,
+            233
+          ],
+          "text": "{{gain}}",
+          "size": 136,
+          "color": "accent",
+          "font": "number",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "unit",
+          "type": "text",
+          "box": [
+            393,
+            477,
+            155,
+            78
+          ],
+          "text": "分钟",
+          "size": 33,
+          "color": "accent",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "caption",
+          "type": "text",
+          "box": [
+            85,
+            640,
+            810,
+            88
+          ],
+          "text": "首末两期的候修时间中位数之差",
+          "size": 25,
+          "color": "ink",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "ticket",
+          "type": "rect",
+          "box": [
+            1010,
+            178,
+            504,
+            552
+          ],
+          "fill": "ink"
+        },
+        {
+          "id": "stub",
+          "type": "text",
+          "box": [
+            1050,
+            213,
+            405,
+            60
+          ],
+          "text": "候修登记",
+          "size": 25,
+          "color": "paper",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "stubline",
+          "type": "line",
+          "box": [
+            1050,
+            305,
+            413,
+            0
+          ],
+          "color": "muted",
+          "width": 1
+        },
+        {
+          "id": "from",
+          "type": "text",
+          "box": [
+            1050,
+            348,
+            415,
+            90
+          ],
+          "text": "第一期　{{w1}} 分钟",
+          "size": 26,
+          "color": "paper",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "to",
+          "type": "text",
+          "box": [
+            1050,
+            487,
+            415,
+            90
+          ],
+          "text": "第三期　{{w3}} 分钟",
+          "size": 26,
+          "color": "paper",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "source",
+          "type": "text",
+          "box": [
+            84,
+            805,
+            1350,
+            41
+          ],
+          "text": "合成教学案例　·　登记至首次接诊",
+          "size": 14,
+          "color": "muted",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "id": "trend",
+      "title": "三期的等候时间持续缩短",
+      "notes": "使用同一统计口径。三期分别为 {{w1}}、{{w2}}、{{w3}} 分钟。首末差值为 {{gain}} 分钟。",
+      "elements": [
+        {
+          "id": "rubric",
+          "type": "text",
+          "box": [
+            84,
+            48,
+            1120,
+            48
+          ],
+          "text": "社区修理夜　／　三期对照",
+          "size": 16,
+          "color": "muted",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "folio",
+          "type": "text",
+          "box": [
+            1370,
+            46,
+            145,
+            46
+          ],
+          "text": "%PAGE% / %PAGES%",
+          "size": 15,
+          "color": "muted",
+          "font": "number",
+          "bold": false,
+          "align": "right"
+        },
+        {
+          "id": "rule",
+          "type": "line",
+          "box": [
+            84,
+            112,
+            1432,
+            0
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "headline",
+          "type": "text",
+          "box": [
+            81,
+            145,
+            1430,
+            126
+          ],
+          "text": "三期的候修中位数逐期下降",
+          "size": 43,
+          "color": "ink",
+          "font": "display",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "type": "chart",
+          "id": "wait-chart",
+          "box": [
+            80,
+            300,
+            1000,
+            472
+          ],
+          "chartType": "column",
+          "categories": [
+            "第一期",
+            "第二期",
+            "第三期"
+          ],
+          "series": [
+            {
+              "name": "候修中位数（分钟）",
+              "refs": [
+                "w1",
+                "w2",
+                "w3"
+              ],
+              "color": "accent"
+            }
+          ],
+          "size": 18
+        },
+        {
+          "id": "divider",
+          "type": "line",
+          "box": [
+            1130,
+            322,
+            0,
+            410
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "label",
+          "type": "text",
+          "box": [
+            1165,
+            350,
+            320,
+            61
+          ],
+          "text": "怎样读这个数",
+          "size": 21,
+          "color": "muted",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "method",
+          "type": "text",
+          "box": [
+            1165,
+            435,
+            320,
+            204
+          ],
+          "text": "从登记到首次接诊，取所有候修记录的中位数。",
+          "size": 25,
+          "color": "ink",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "foot",
+          "type": "text",
+          "box": [
+            84,
+            813,
+            1360,
+            42
+          ],
+          "text": "每根柱子代表一期　·　单位为分钟",
+          "size": 14,
+          "color": "muted",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "title": "还需要知道什么",
+      "notes": "等待时间从 {{w1}} 降至 {{w3}} 分钟。现有记录没有区分到访高峰、维修类别或志愿者排班，各期差异不能直接归因于某种排班。",
+      "elements": [
+        {
+          "id": "rubric",
+          "type": "text",
+          "box": [
+            84,
+            48,
+            1120,
+            48
+          ],
+          "text": "社区修理夜　／　记录缺口",
+          "size": 16,
+          "color": "muted",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "folio",
+          "type": "text",
+          "box": [
+            1370,
+            46,
+            145,
+            46
+          ],
+          "text": "%PAGE% / %PAGES%",
+          "size": 15,
+          "color": "muted",
+          "font": "number",
+          "bold": false,
+          "align": "right"
+        },
+        {
+          "id": "rule",
+          "type": "line",
+          "box": [
+            84,
+            112,
+            1432,
+            0
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "headline",
+          "type": "text",
+          "box": [
+            82,
+            156,
+            1410,
+            117
+          ],
+          "text": "我们知道等候变短了。",
+          "size": 46,
+          "color": "ink",
+          "font": "display",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "sub",
+          "type": "text",
+          "box": [
+            83,
+            293,
+            1420,
+            98
+          ],
+          "text": "下一步要看，它发生在什么条件下。",
+          "size": 36,
+          "color": "accent",
+          "font": "display",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "lowline",
+          "type": "line",
+          "box": [
+            84,
+            485,
+            1430,
+            0
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "time",
+          "type": "text",
+          "box": [
+            85,
+            521,
+            590,
+            83
+          ],
+          "text": "到访时段",
+          "size": 31,
+          "color": "ink",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "timebody",
+          "type": "text",
+          "box": [
+            85,
+            619,
+            595,
+            115
+          ],
+          "text": "把到访记录放回同一时间段，观察高峰期的等候。",
+          "size": 22,
+          "color": "ink",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "category",
+          "type": "text",
+          "box": [
+            816,
+            521,
+            650,
+            83
+          ],
+          "text": "维修类别",
+          "size": 31,
+          "color": "ink",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "catbody",
+          "type": "text",
+          "box": [
+            816,
+            619,
+            620,
+            115
+          ],
+          "text": "区分不同维修任务，再比较相近类别的等待情况。",
+          "size": 22,
+          "color": "ink",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "id": "decision-next",
+      "title": "保留计时，补两项记录",
+      "notes": "建议下期继续记录登记与首次接诊时间，并补录到访时段与维修类别。先核对记录完整性，再讨论排班调整。",
+      "elements": [
+        {
+          "id": "rubric",
+          "type": "text",
+          "box": [
+            84,
+            48,
+            1120,
+            48
+          ],
+          "text": "社区修理夜　／　下一期决定",
+          "size": 16,
+          "color": "muted",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "folio",
+          "type": "text",
+          "box": [
+            1370,
+            46,
+            145,
+            46
+          ],
+          "text": "%PAGE% / %PAGES%",
+          "size": 15,
+          "color": "muted",
+          "font": "number",
+          "bold": false,
+          "align": "right"
+        },
+        {
+          "id": "rule",
+          "type": "line",
+          "box": [
+            84,
+            112,
+            1432,
+            0
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "headline",
+          "type": "text",
+          "box": [
+            80,
+            151,
+            1400,
+            140
+          ],
+          "text": "下一期，保留计时。",
+          "size": 49,
+          "color": "ink",
+          "font": "display",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "stripe",
+          "type": "rect",
+          "box": [
+            84,
+            359,
+            13,
+            282
+          ],
+          "fill": "accent"
+        },
+        {
+          "id": "verb",
+          "type": "text",
+          "box": [
+            132,
+            344,
+            1250,
+            101
+          ],
+          "text": "登记时记下到访时段、维修类别。",
+          "size": 32,
+          "color": "ink",
+          "font": "body",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "how",
+          "type": "text",
+          "box": [
+            133,
+            459,
+            1230,
+            130
+          ],
+          "text": "接诊时补齐时间，活动结束后按时段和类别查看候修记录。",
+          "size": 26,
+          "color": "ink",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        },
+        {
+          "id": "endline",
+          "type": "line",
+          "box": [
+            84,
+            741,
+            1432,
+            0
+          ],
+          "color": "line",
+          "width": 1
+        },
+        {
+          "id": "end",
+          "type": "text",
+          "box": [
+            84,
+            780,
+            1400,
+            61
+          ],
+          "text": "本次请组织者决定是否采用这份记录安排。",
+          "size": 18,
+          "color": "muted",
+          "font": "body",
+          "bold": false,
+          "align": "left"
+        }
+      ]
+    }
+  ]
+}

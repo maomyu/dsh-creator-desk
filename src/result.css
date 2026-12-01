@@ -126,7 +126,7 @@ textarea.md-result-words { field-sizing:content; resize:vertical; min-height:2.5
 }
 [data-desk-tracks] { grid-template-columns:var(--md-week-tracks) !important }
 /* The native browser keeps its saved pixel width even when its grid track shrinks. */
-:has([data-desk-frame]) ~ [data-rightbar-col] [data-sidebar-right-panel="push"] { max-width:100%; }
+[data-boardui-takeover-accent="desk"] [data-rightbar-col] [data-sidebar-right-panel="push"] { max-width:100%; }
 [data-desk-hero] [data-chain-overlay-fallback="conversation.composer"] > div > :is(:first-child,:nth-child(2)):not([data-slot],.md-welcome) { display:none }
 [data-desk-hero] .md-welcome { order:-1; width:100%; max-width:38rem; margin:auto auto 16px; color:var(--wb-ink); }
 .md-welcome > div:first-child { display:flex; align-items:center; gap:6px; color:var(--wb-ac); font-size:13px; }

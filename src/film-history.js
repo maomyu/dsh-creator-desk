@@ -27,6 +27,8 @@ export function filmHistoryRow(draft, platform, urlFor, existing) {
   const name = film.name || films.find(m => m.path === film.path)?.source || '成片'
   const latest = row.tasks.at(-1)
   const current = '当前成片 · ' + name
-  const status = latest && [latest.state,latest.name,latest.error].filter(Boolean).join(' · ')
-  return {...row,production:[status,current].filter(Boolean).join(' ｜ '),history}
+  const sameDelivered = Boolean(latest && latest.name === name && !latest.error && latest.state === '已回填')
+  const status = latest && [latest.state, latest.name, latest.error].filter(Boolean).join(' · ')
+  const production = sameDelivered ? `已回填 · ${current}` : [status, current].filter(Boolean).join(' ｜ ')
+  return {...row,production,history}
 }

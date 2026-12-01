@@ -8,7 +8,7 @@ export const DECK_ENTRY = '重新启用或更新「自媒体工作台」'
 
 /** 契约里的接口名、最低版本、用户看得懂的插件名，以及缺失/过低时的错误码。 */
 export const HOSTS = {
-  video: { global: '__dshVideoWorkbenchHost', min: 4, name: '视频工作台', missingCode: 'NO_VIDEO_WORKBENCH', oldCode: 'VIDEO_WORKBENCH_OLD' },
+  video: { global: '__dshVideoWorkbenchHost', min: 5, name: '视频工作台', missingCode: 'NO_VIDEO_WORKBENCH', oldCode: 'VIDEO_WORKBENCH_OLD' },
   radar: { global: '__dshViralRadarHost', min: 3, name: '找样本（爆款雷达）', missingCode: 'NO_RADAR', oldCode: 'RADAR_OLD' },
   image: { global: '__dshImageWorkbenchHost', min: 2, name: '生图工作台', missingCode: 'NO_IMAGE_SERVICE', oldCode: 'IMAGE_WORKBENCH_OLD' },
   voice: { global: '__dshVoiceSeparationHost', min: 1, name: '声音工作台', missingCode: 'NO_VOICE_WORKBENCH', oldCode: 'VOICE_WORKBENCH_OLD' },

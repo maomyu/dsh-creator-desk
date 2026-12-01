@@ -52,8 +52,8 @@ header[data-window-drag]:has(.wb-header) [data-slot="conversation.session.header
 .wb-brand,.wb-object { display:flex; align-items:center; gap:8px; min-height:30px; padding:0 8px; border-radius:9px; white-space:nowrap; font-size:14px !important; }
 .wb-brand svg,.wb-object svg { flex:none; }
 .wb-object { max-width:min(340px, 32vw); }
-.wb-object span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.wb-brand:hover,button.wb-object:hover,.wb-menu button:hover,.wb-menu button[aria-current] { background:var(--wb-hover); }
+.wb-object span,.wb-composer-label > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wb-brand:hover,.wb-object:hover,.wb-menu button:hover,.wb-menu button[aria-current] { background:var(--wb-hover); }
 .wb-mark { display:grid; place-items:center; width:22px; height:22px; border-radius:7px; background:var(--wb-ac); color:var(--wb-bg); flex:none; }
 .wb-separator { width:1px; height:16px; background:var(--dsw-alias-border-l2,#80808040); }
 .wb-status { border-radius:99px; padding:3px 8px; font-size:12px; background:var(--wb-soft); color:var(--wb-ac); white-space:nowrap; }
@@ -70,6 +70,7 @@ header[data-window-drag]:has(.wb-header) [data-slot="conversation.session.header
 .wb-composer-label { order:-1; display:flex; align-items:center; gap:6px; color:var(--wb-ink); margin:2px 14px -5px; font-size:12px; line-height:18px; min-width:0; }
 .wb-composer-label .wb-mark { width:16px; height:16px; border-radius:5px; }
 .wb-composer-label b { white-space:nowrap; }
+.wb-composer-label > span:last-child { color:var(--wb-muted); }
 [data-wb-shell] [data-composer-card] button:not(:disabled):is([aria-label^="发送"],[aria-label^="Send"],[aria-label*="排队"],[aria-label^="Queue"],[aria-label*="插话"],[aria-label^="Steer"]) { background:var(--wb-ac); color:var(--wb-bg); }
 [data-wb-shell] [data-composer-card] button:disabled:is([aria-label^="发送"],[aria-label^="Send"]) { background:color-mix(in srgb,var(--wb-ac) 44%,var(--wb-bg)); color:var(--wb-bg); }
 
